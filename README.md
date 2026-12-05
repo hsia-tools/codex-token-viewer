@@ -4,6 +4,16 @@
 
 Codex Token Viewer is a usage tracker for Codex. The bar at the top of the Codex window follows the active conversation and shows context usage, token breakdowns, cache hit rate, and output speed. When Codex provides quota data, the bar also shows remaining 5-hour and weekly allowances and their reset countdowns.
 
+## Preview
+
+**Usage bar with sample data**
+
+<img src="assets/previews/usage-bar-en.png" width="640" alt="Usage bar showing 5-hour and weekly quota, available resets, context usage, total tokens, cache hit rate, and output speed">
+
+**Tray menu**
+
+<img src="assets/previews/tray-menu-en.png" width="300" alt="Tray menu with Recenter at top, Start at Windows sign-in, and Quit Codex Token Viewer">
+
 ## Install and run
 
 Requires Windows x64, .NET Framework 4.8 or newer, and the Codex desktop app. Run the viewer as a regular Windows user. Sign in to Codex under the same Windows user to display account quotas. The viewer uses that sign-in automatically.

@@ -4,6 +4,16 @@
 
 Codex Token Viewer 是一款 Codex 用量统计工具。悬浮条在窗口顶部显示上下文占用、Token 明细、缓存命中率和输出速度，并随当前对话自动更新。Codex 返回额度数据时，你还能看到 5 小时和周额度的剩余比例及重置倒计时。
 
+## 效果预览
+
+**悬浮统计条（示例数据）**
+
+<img src="assets/previews/usage-bar-zh-CN.png" width="640" alt="悬浮条显示 5 小时与周额度、可用重置次数、上下文占用、累计 Token、缓存命中率和输出速度">
+
+**托盘菜单**
+
+<img src="assets/previews/tray-menu-zh-CN.png" width="300" alt="托盘菜单显示恢复顶部居中、登录 Windows 时启动和退出 Codex Token Viewer">
+
 ## 安装与运行
 
 需要 Windows x64、.NET Framework 4.8 或更高版本，以及 Codex 桌面端。使用普通 Windows 用户权限即可运行。额度数据来自同一 Windows 用户下的 Codex 登录，悬浮条会直接使用这份登录状态。
