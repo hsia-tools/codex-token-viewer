@@ -14,7 +14,9 @@ Codex Token Viewer is a usage tracker for Codex. The bar at the top of the Codex
 
 **Tray menu**
 
-<img src="assets/previews/tray-menu-en.png" width="300" alt="Tray menu with Recenter at top, Start at Windows sign-in, and Quit Codex Token Viewer">
+| Light | Dark |
+| :---: | :---: |
+| <a href="assets/previews/tray-menu-light-en.png"><img src="assets/previews/tray-menu-light-en.png" width="300" alt="Light tray menu with Recenter at top, Start at Windows sign-in, and Quit Codex Token Viewer"></a> | <a href="assets/previews/tray-menu-en.png"><img src="assets/previews/tray-menu-en.png" width="300" alt="Dark tray menu with the same actions and startup checked"></a> |
 
 **Expanded details in both themes (same sample data)**
 

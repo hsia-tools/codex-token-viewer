@@ -14,7 +14,9 @@ Codex Token Viewer 是一款 Codex 用量统计工具。悬浮条在窗口顶部
 
 **托盘菜单**
 
-<img src="assets/previews/tray-menu-zh-CN.png" width="300" alt="托盘菜单显示恢复顶部居中、登录 Windows 时启动和退出 Codex Token Viewer">
+| 浅色主题 | 深色主题 |
+| :---: | :---: |
+| <a href="assets/previews/tray-menu-light-zh-CN.png"><img src="assets/previews/tray-menu-light-zh-CN.png" width="300" alt="浅色托盘菜单，显示恢复顶部居中、登录 Windows 时启动和退出 Codex Token Viewer"></a> | <a href="assets/previews/tray-menu-zh-CN.png"><img src="assets/previews/tray-menu-zh-CN.png" width="300" alt="深色托盘菜单，显示相同选项并勾选登录启动"></a> |
 
 **展开用量详情（两种主题使用同一组示例数据）**
 
