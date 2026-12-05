@@ -8,7 +8,9 @@ Codex Token Viewer is a usage tracker for Codex. The bar at the top of the Codex
 
 **Usage bar with sample data**
 
-<img src="assets/previews/usage-bar-en.png" width="640" alt="Usage bar showing 5-hour and weekly quota, available resets, context usage, total tokens, cache hit rate, and output speed">
+| Light | Dark |
+| :---: | :---: |
+| <a href="assets/previews/usage-bar-light-en.png"><img src="assets/previews/usage-bar-light-en.png" width="420" alt="Light usage bar showing quota, available resets, context usage, total tokens, cache hit rate, and output speed"></a> | <a href="assets/previews/usage-bar-en.png"><img src="assets/previews/usage-bar-en.png" width="420" alt="Dark usage bar showing the same sample metrics"></a> |
 
 **Tray menu**
 

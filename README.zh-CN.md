@@ -8,7 +8,9 @@ Codex Token Viewer 是一款 Codex 用量统计工具。悬浮条在窗口顶部
 
 **悬浮统计条（示例数据）**
 
-<img src="assets/previews/usage-bar-zh-CN.png" width="640" alt="悬浮条显示 5 小时与周额度、可用重置次数、上下文占用、累计 Token、缓存命中率和输出速度">
+| 浅色主题 | 深色主题 |
+| :---: | :---: |
+| <a href="assets/previews/usage-bar-light-zh-CN.png"><img src="assets/previews/usage-bar-light-zh-CN.png" width="420" alt="浅色悬浮条显示额度、可用重置次数、上下文占用、累计 Token、缓存命中率和输出速度"></a> | <a href="assets/previews/usage-bar-zh-CN.png"><img src="assets/previews/usage-bar-zh-CN.png" width="420" alt="深色悬浮条显示同一组示例指标"></a> |
 
 **托盘菜单**
 
