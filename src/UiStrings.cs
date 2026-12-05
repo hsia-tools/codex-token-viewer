@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+internal sealed class UiStrings
+{
+    private static readonly UiStrings Chinese = new UiStrings("zh-CN", 0);
+    private static readonly UiStrings English = new UiStrings("en-US", 1);
+    private readonly int languageIndex;
+
+    // Each entry is ordered as Simplified Chinese, English.
+    private static readonly Dictionary<string, string[]> Translations = new Dictionary<string, string[]> {
+        { "Recenter", new[] { "恢复顶部居中", "Recenter at top" } },
+        { "Quit", new[] { "退出悬浮条", "Quit HUD" } },
+        { "Move", new[] { "移动统计条", "Move HUD" } },
+        { "MoveHint", new[] { "按住手柄拖动，或用方向键微调位置。", "Drag the handle or use the arrow keys to nudge." } },
+        { "WeekAndDetails", new[] { "周额度及统计详情", "Weekly quota and usage details" } },
+        { "WeekLeft", new[] { "周额度剩余", "Quota left" } },
+        { "WeeklyQuotaLeft", new[] { "周额度剩余", "Weekly quota left" } },
+        { "ResetAt", new[] { "重置时间", "Reset time" } },
+        { "ResetIn", new[] { "距重置", "Resets in" } },
+        { "ResetInValue", new[] { "距重置 {0}", "Resets in {0}" } },
+        { "Context", new[] { "上下文", "Context" } },
+        { "ContextUsage", new[] { "上下文占用", "Context usage" } },
+        { "UsedTokens", new[] { "已用 Token", "Tokens used" } },
+        { "Capacity", new[] { "总容量", "Capacity" } },
+        { "TokenDetails", new[] { "Token 明细", "Token details" } },
+        { "LastCall", new[] { "最近调用", "Last call" } },
+        { "SessionTotal", new[] { "会话累计", "Session total" } },
+        { "TotalTokens", new[] { "累计 Token", "Total tokens" } },
+        { "CacheHitRate", new[] { "缓存命中率", "Cache hit rate" } },
+        { "CacheHit", new[] { "缓存命中", "Cache hit" } },
+        { "CacheFormula", new[] { "命中 Token / 输入 Token", "Cached tokens / input tokens" } },
+        { "Speed", new[] { "输出速度", "Speed" } },
+        { "OutputSpeed", new[] { "输出速度", "Output speed" } },
+        { "SampleSource", new[] { "采样来源", "Source" } },
+        { "SampleTime", new[] { "采样时间", "Sample time" } },
+        { "Refresh", new[] { "刷新", "Refresh" } },
+        { "RefreshData", new[] { "立即刷新数据", "Refresh usage now" } },
+        { "UsageDetails", new[] { "用量详情", "Usage details" } },
+        { "WatchSession", new[] { "监控会话", "Monitored session" } },
+        { "ContextPercent", new[] { "上下文已用百分比", "Context used percentage" } },
+        { "WeeklyPercent", new[] { "剩余周额度百分比", "Weekly quota remaining percentage" } },
+        { "WaitingForSession", new[] { "等待会话", "Waiting for a session" } },
+        { "ModelUnknown", new[] { "模型暂无记录", "Model unavailable" } },
+        { "ReasoningEffort", new[] { "推理强度 · {0}", "Effort · {0}" } },
+        { "Effort.none", new[] { "无", "None" } },
+        { "Effort.minimal", new[] { "极低", "Minimal" } },
+        { "Effort.low", new[] { "低", "Low" } },
+        { "Effort.medium", new[] { "中", "Medium" } },
+        { "Effort.high", new[] { "高", "High" } },
+        { "Effort.xhigh", new[] { "极高", "Extra high" } },
+        { "Effort.max", new[] { "最高", "Max" } },
+        { "Effort.ultra", new[] { "超高", "Ultra" } },
+        { "WaitingForContext", new[] { "等待上下文计数", "Waiting for context usage" } },
+        { "Measuring", new[] { "计速中", "Measuring" } },
+        { "SampleTooShort", new[] { "样本过短", "Too short" } },
+        { "TextEstimate", new[] { "文本片段估算", "Text segment estimate" } },
+        { "ResponseEstimate", new[] { "模型响应估算（含推理）", "Response incl. reasoning" } },
+        { "ShortSampleNote", new[] { "生成时长不足 {0} 毫秒，跳过本次测速", "Skipped sample under {0} ms." } },
+        { "WaitingForSample", new[] { "等待首个可测速的输出样本", "Waiting for a timing sample" } },
+        { "SampleUnavailable", new[] { "当前会话暂无可用测速样本", "No timing sample for this session" } },
+        { "ResetUnknown", new[] { "重置时间未提供", "Reset time unavailable" } },
+        { "WaitingForReset", new[] { "等待新额度", "Waiting for reset" } },
+        { "CountdownDays", new[] { "{0} 天 {1}", "{0}d {1}" } },
+        { "UsageUpdatedAt", new[] { "会话计数 · {0}", "Usage · {0}" } },
+        { "UsageTimeUnknown", new[] { "会话计数待更新", "Usage update pending" } },
+        { "Connecting", new[] { "正在连接 Codex App Server…", "Connecting to Codex App Server…" } },
+        { "WaitQuota", new[] { "等待官方额度读数", "Waiting for quota data" } },
+        { "QuotaReadFailed", new[] { "读取失败 · 请确认 Codex 已登录", "Quota unavailable · check Codex sign-in" } },
+        { "StaleQuota", new[] { "更新失败 · 显示上次额度", "Showing the last quota reading" } },
+        { "NoWeeklyQuota", new[] { "账号未返回周额度", "No weekly quota returned" } },
+        { "QuotaReadAt", new[] { "额度读取 · {0}", "Quota · {0}" } },
+        { "NoOpenSession", new[] { "跟随 Codex · 等待打开会话", "Following Codex · waiting for a session" } },
+        { "LoadingSession", new[] { "正在读取当前会话…", "Reading the current session…" } },
+        { "SessionRetry", new[] { "当前会话暂不可读，等待重试", "Session temporarily unavailable · retrying" } },
+        { "FollowUsage", new[] { "跟随 Codex · 本地会话计数", "Following Codex · local usage" } },
+        { "FollowUsagePending", new[] { "跟随 Codex · 等待会话产生计数", "Following Codex · waiting for usage" } },
+        { "PinnedUsage", new[] { "已锁定会话 · 本地会话计数", "Pinned session · local usage" } },
+        { "PinnedUsagePending", new[] { "已锁定会话 · 等待会话产生计数", "Pinned session · waiting for usage" } },
+        { "UsageRetry", new[] { "会话用量文件暂不可读，等待重试", "Usage file temporarily unavailable · retrying" } },
+        { "Reconnecting", new[] { "Codex 暂不可用，正在重连", "Codex temporarily unavailable · reconnecting" } },
+        { "MissingCli", new[] { "找不到 Codex CLI。请打开 Codex 桌面端，或用 --codex 指定 codex.exe", "Codex CLI not found. Open Codex or point --codex to codex.exe." } },
+        { "SpecifiedCliMissing", new[] { "找不到指定的 Codex CLI", "The specified Codex CLI was not found." } },
+        { "WaitLocalSession", new[] { "已识别会话 · 等待本机会话数据", "Session detected · waiting for local data" } },
+        { "NoLocalUsage", new[] { "已识别会话 · 暂无本地 Token 记录", "Session detected · no local token record" } },
+        { "FollowSession", new[] { "跟随 Codex 当前会话", "Follow the active Codex session" } },
+        { "FollowingNamedSession", new[] { "跟随 Codex · {0}", "Following Codex · {0}" } },
+        { "SpecifiedSession", new[] { "指定会话 · {0}", "Selected session · {0}" } },
+        { "UnnamedSession", new[] { "会话 {0}", "Session {0}" } },
+        { "Input", new[] { "输入", "Input" } },
+        { "CachedInput", new[] { "缓存命中", "Cached input" } },
+        { "UncachedInput", new[] { "未缓存输入", "Uncached input" } },
+        { "CacheWrites", new[] { "缓存写入", "Cache writes" } },
+        { "Output", new[] { "输出", "Output" } },
+        { "Reasoning", new[] { "推理输出", "Reasoning" } },
+        { "Total", new[] { "合计", "Total" } }
+    };
+
+    private UiStrings(string culture, int languageIndex)
+    {
+        Culture = CultureInfo.GetCultureInfo(culture);
+        this.languageIndex = languageIndex;
+    }
+
+    public CultureInfo Culture { get; private set; }
+    public string this[string key] { get { return Translations[key][languageIndex]; } }
+
+    public static UiStrings FromLocale(string preference)
+    {
+        string locale = (preference ?? "").Trim().Replace('_', '-');
+        if (locale.Length == 0 || locale.Equals("system", StringComparison.OrdinalIgnoreCase) ||
+            locale.Equals("auto", StringComparison.OrdinalIgnoreCase))
+            locale = CultureInfo.CurrentUICulture.Name;
+        return locale.Equals("zh", StringComparison.OrdinalIgnoreCase) ||
+            locale.StartsWith("zh-", StringComparison.OrdinalIgnoreCase) ? Chinese : English;
+    }
+
+    public string Format(string key, params object[] values)
+    {
+        return string.Format(Culture, this[key], values);
+    }
+
+    public string EffortLabel(string value)
+    {
+        string[] known;
+        return Translations.TryGetValue("Effort." + value.ToLowerInvariant(), out known) ? known[languageIndex] : value;
+    }
+}
