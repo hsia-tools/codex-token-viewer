@@ -12,6 +12,7 @@ using System.Windows.Threading;
 internal sealed class CodexWindow
 {
     private const int RootWindow = 2;
+    private const uint OwnerWindow = 4;
     private const uint KeepSizeOrderAndFocus = 0x0001 | 0x0004 | 0x0010 | 0x0200;
     private readonly Window overlay;
     private readonly FrameworkElement band;
@@ -52,6 +53,17 @@ internal sealed class CodexWindow
     }
 
     public void Start() { timer.Start(); }
+
+    public static bool HasOpenDesktop()
+    {
+        bool found = false;
+        EnumWindows(delegate(IntPtr hwnd, IntPtr state) {
+            if (GetWindow(hwnd, OwnerWindow) != IntPtr.Zero || !IsCodexDesktop(hwnd)) return true;
+            found = true;
+            return false;
+        }, IntPtr.Zero);
+        return found;
+    }
 
     public void ResetPosition()
     {
@@ -139,8 +151,9 @@ internal sealed class CodexWindow
         var barSize = new Size(band.Width, band.Height);
         double widthLimit = Math.Max(viewport.Width, barSize.Width);
         if (Math.Abs(overlay.MaxWidth - widthLimit) > 0.5) overlay.MaxWidth = widthLimit;
+        if (Math.Abs(overlay.Width - barSize.Width) > 0.5) overlay.Width = barSize.Width;
         var placement = OverlayPlacement.Calculate(viewport, barSize,
-            new Size(Math.Min(overlay.Width, widthLimit), overlay.ActualHeight), offset, details.Visibility == Visibility.Visible);
+            new Size(barSize.Width, overlay.ActualHeight), offset, details.Visibility == Visibility.Visible);
         effectiveOffset = placement.EffectiveOffset;
         if (Math.Abs(overlay.MaxHeight - placement.HeightLimit) > 0.5) overlay.MaxHeight = placement.HeightLimit;
         if (Math.Abs(band.Margin.Left - placement.BandInset) > 0.25) band.Margin = new Thickness(placement.BandInset, 0, 0, 0);
@@ -173,7 +186,7 @@ internal sealed class CodexWindow
 
     private static bool IsCodexDesktop(IntPtr hwnd)
     {
-        if (hwnd == IntPtr.Zero || !IsWindowVisible(hwnd) || IsIconic(hwnd)) return false;
+        if (hwnd == IntPtr.Zero || !IsWindowVisible(hwnd)) return false;
         var windowClass = new StringBuilder(100);
         GetClassName(hwnd, windowClass, windowClass.Capacity);
         if (!windowClass.ToString().StartsWith("Chrome_WidgetWin_", StringComparison.Ordinal)) return false;
@@ -193,6 +206,10 @@ internal sealed class CodexWindow
     [StructLayout(LayoutKind.Sequential)]
     private struct NativePoint { public int X, Y; }
 
+    private delegate bool EnumWindowsCallback(IntPtr hwnd, IntPtr state);
+
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsCallback callback, IntPtr state);
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hwnd, uint command);
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, int flags);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);

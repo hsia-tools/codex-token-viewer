@@ -6,7 +6,6 @@ using Json = System.Collections.Generic.Dictionary<string, object>;
 internal sealed class ThreadInfo
 {
     public string Id { get; private set; }
-    public string Name { get; private set; }
     public string Model { get; private set; }
     public string Effort { get; private set; }
     public string Rollout { get; private set; }
@@ -17,19 +16,20 @@ internal sealed class ThreadInfo
         if (string.IsNullOrWhiteSpace(id) || thread.Text("parentThreadId") != null || thread.Object("source").Get("subAgent") != null)
             return null;
         return new ThreadInfo {
-            Id = id, Name = thread.Text("name"), Model = thread.Text("model"),
-            Effort = thread.Text("reasoningEffort"), Rollout = ReadRolloutPath(thread.Text("path"), id)
+            Id = id, Model = thread.Text("model"),
+            Effort = thread.Text("reasoningEffort"), Rollout = ReadRolloutPath(thread.Text("path"))
         };
     }
 
-    private static string ReadRolloutPath(string path, string id)
+    private static string ReadRolloutPath(string path)
     {
         if (string.IsNullOrWhiteSpace(path)) return null;
         try
         {
             var root = Path.GetPathRoot(path);
+            // App Server identifies the rollout for this thread. Its filename can retain a different ID.
             if (root == null || root.Length < 3 ||
-                !Path.GetFileName(path).EndsWith("-" + id + ".jsonl", StringComparison.OrdinalIgnoreCase))
+                !string.Equals(Path.GetExtension(path), ".jsonl", StringComparison.OrdinalIgnoreCase))
                 return null;
             return Path.GetFullPath(path);
         }
@@ -40,25 +40,59 @@ internal sealed class ThreadInfo
 
 }
 
-internal sealed class WeeklyQuota
+internal sealed class AccountQuota
 {
-    public double Remaining { get; private set; }
-    public DateTimeOffset? ResetsAt { get; private set; }
+    public QuotaWindow FiveHour { get; private set; }
+    public QuotaWindow Weekly { get; private set; }
+    public long? AvailableResets { get; private set; }
+    public DateTimeOffset? NextResetCreditExpiry { get; private set; }
+    public bool HasData { get { return FiveHour != null || Weekly != null || AvailableResets.HasValue; } }
 
-    public static WeeklyQuota Read(Json result)
+    public static AccountQuota Read(Json result)
     {
         var bucket = result.Object("rateLimitsByLimitId").Object("codex");
         if (bucket == null)
         {
             bucket = result.Object("rateLimits");
             var limitId = bucket.Text("limitId");
-            if (limitId != null && limitId != "codex") return null;
+            if (limitId != null && limitId != "codex") bucket = null;
         }
-        var window = new[] { bucket.Object("primary"), bucket.Object("secondary") }
-            .FirstOrDefault(value => value.Integer("windowDurationMins") == 10080);
+
+        var windows = new[] { bucket.Object("primary"), bucket.Object("secondary") };
+        var resetCredits = result.Object("rateLimitResetCredits");
+        var resets = resetCredits.Integer("availableCount");
+        return new AccountQuota {
+            FiveHour = QuotaWindow.Read(windows.FirstOrDefault(value => value.Integer("windowDurationMins") == 300)),
+            Weekly = QuotaWindow.Read(windows.FirstOrDefault(value => value.Integer("windowDurationMins") == 10080)),
+            AvailableResets = resets >= 0 ? resets : null,
+            NextResetCreditExpiry = resets > 0 ? ReadNextExpiry(resetCredits) : null
+        };
+    }
+
+    private static DateTimeOffset? ReadNextExpiry(Json resetCredits)
+    {
+        var credits = resetCredits.Get("credits") as object[];
+        if (credits == null) return null;
+        var now = DateTimeOffset.UtcNow;
+        return credits.OfType<Json>()
+            .Where(credit => string.Equals(credit.Text("status"), "available", StringComparison.OrdinalIgnoreCase))
+            .Select(credit => Data.Unix(credit.Integer("expiresAt")))
+            .Where(expiry => expiry > now)
+            .DefaultIfEmpty()
+            .Min();
+    }
+}
+
+internal sealed class QuotaWindow
+{
+    public double Remaining { get; private set; }
+    public DateTimeOffset? ResetsAt { get; private set; }
+
+    public static QuotaWindow Read(Json window)
+    {
         var used = window.Number("usedPercent");
         if (!used.HasValue || double.IsNaN(used.Value)) return null;
-        return new WeeklyQuota {
+        return new QuotaWindow {
             Remaining = Math.Max(0, Math.Min(100, 100 - used.Value)), ResetsAt = Data.Unix(window.Integer("resetsAt"))
         };
     }

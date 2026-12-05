@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -29,15 +28,26 @@ internal static class Program
         using (var instance = new Mutex(true, @"Local\CodexTokenViewer.Overlay", out first))
         {
             if (!first) return;
-            var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
-            using (var markup = Assembly.GetExecutingAssembly().GetManifestResourceStream("Viewer.xaml"))
-            {
-                var window = (Window)XamlReader.Load(markup);
-                var viewer = new Viewer(window, Option(args, "--codex"), Option(args, "--thread"));
-                window.DataContext = viewer;
-                app.MainWindow = window;
-                app.Run();
-            }
+            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            var lifecycle = new OverlayLifecycle(() => CreateOverlay(Option(args, "--codex"), Option(args, "--thread")));
+            var watcher = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            watcher.Tick += delegate { lifecycle.Sync(CodexWindow.HasOpenDesktop()); };
+            app.Startup += delegate {
+                lifecycle.Sync(CodexWindow.HasOpenDesktop());
+                watcher.Start();
+            };
+            app.Exit += delegate { watcher.Stop(); };
+            app.Run();
+        }
+    }
+
+    private static Window CreateOverlay(string executable, string threadId)
+    {
+        using (var markup = Assembly.GetExecutingAssembly().GetManifestResourceStream("Viewer.xaml"))
+        {
+            var window = (Window)XamlReader.Load(markup);
+            window.DataContext = new Viewer(window, executable, threadId);
+            return window;
         }
     }
 
@@ -45,6 +55,27 @@ internal static class Program
     {
         int index = Array.IndexOf(args, name);
         return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
+    }
+}
+
+internal sealed class OverlayLifecycle
+{
+    private readonly Func<Window> createOverlay;
+    private Window overlay;
+    private bool codexOpen;
+
+    public OverlayLifecycle(Func<Window> createOverlay) { this.createOverlay = createOverlay; }
+
+    public void Sync(bool open)
+    {
+        if (codexOpen == open) return;
+        codexOpen = open;
+        if (open)
+        {
+            overlay = createOverlay();
+            overlay.Closed += delegate { overlay = null; };
+        }
+        else if (overlay != null) overlay.Close();
     }
 }
 
@@ -59,16 +90,14 @@ internal sealed class Viewer : INotifyPropertyChanged
     private static readonly Color DarkCacheTint = Color.FromRgb(112, 228, 211);
     private static readonly SolidColorBrush LightSpeedInk = Ink(21, 87, 114);
     private static readonly SolidColorBrush DarkSpeedInk = Ink(179, 223, 246);
-    private readonly ComboBox selector;
     private readonly ToggleButton summary;
     private readonly FrameworkElement details;
     private readonly DispatcherTimer timer;
     private readonly DispatcherTimer focusTimer;
     private readonly DesktopFocus desktopFocus = new DesktopFocus();
     private readonly string executable;
-    private List<ThreadInfo> recentThreads = new List<ThreadInfo>();
+    private readonly string pinnedThreadId;
     private string statusKey = "Connecting";
-    private string wantedId;
     private string focusedId;
     private ThreadInfo thread;
     private UsageTail tail;
@@ -76,12 +105,10 @@ internal sealed class Viewer : INotifyPropertyChanged
     private OutputSpeedSample speed;
     private bool speedActive;
     private bool speedSampleTooShort;
-    private WeeklyQuota quota;
+    private AccountQuota quota = new AccountQuota();
     private CodexClient client;
-    private bool syncingChoices;
     private bool refreshing;
     private bool checkingFocus;
-    private bool listing;
     private bool readingQuota;
     private bool readingDesktopSettings;
     private bool closing;
@@ -90,25 +117,23 @@ internal sealed class Viewer : INotifyPropertyChanged
     private bool lightTheme;
     private DateTimeOffset nextConnection;
     private DateTimeOffset nextThreads;
-    private DateTimeOffset nextList;
     private DateTimeOffset nextUsage;
     private DateTimeOffset nextQuota;
     private DateTimeOffset nextDesktopSettings;
     private DateTimeOffset? quotaReadAt;
-    private DateTimeOffset? observedReset;
+    private DateTimeOffset? observedFiveHourReset;
+    private DateTimeOffset? observedWeeklyReset;
 
     public event PropertyChangedEventHandler PropertyChanged;
 
     public Viewer(Window window, string executable, string threadId, OverlayPosition savedPosition = null)
     {
         this.executable = executable;
-        wantedId = threadId;
+        pinnedThreadId = threadId;
         Words = UiStrings.FromLocale(null);
+        FiveHourQuota = new QuotaDisplay(this, () => quota.FiveHour, "FiveHourLeft", "FiveHourQuotaLeft");
+        WeeklyQuota = new QuotaDisplay(this, () => quota.Weekly, "WeekLeft", "WeeklyQuotaLeft");
         Tokens = TokenRows(null);
-        selector = (ComboBox)window.FindName("Threads");
-        selector.SelectionChanged += SelectThread;
-        selector.DropDownClosed += delegate { RenderChoices(); };
-        RenderChoices();
         summary = (ToggleButton)window.FindName("Summary");
         details = (FrameworkElement)window.FindName("Details");
         summary.Checked += delegate { details.Visibility = Visibility.Visible; };
@@ -118,10 +143,10 @@ internal sealed class Viewer : INotifyPropertyChanged
         var placement = new CodexWindow(window, band, details, handle, savedPosition ?? new OverlayPosition(),
             delegate { summary.IsChecked = false; });
         ((MenuItem)band.ContextMenu.Items[0]).Click += delegate { placement.ResetPosition(); };
-        ((MenuItem)band.ContextMenu.Items[1]).Click += delegate { window.Close(); };
+        ((MenuItem)band.ContextMenu.Items[1]).Click += delegate { Application.Current.Shutdown(); };
         ((Button)window.FindName("Refresh")).Click += ForceRefresh;
         window.PreviewKeyDown += delegate(object sender, KeyEventArgs key) {
-            if (key.Key != Key.Escape || selector.IsDropDownOpen || summary.IsChecked != true) return;
+            if (key.Key != Key.Escape || summary.IsChecked != true) return;
             summary.IsChecked = false;
             key.Handled = true;
         };
@@ -148,9 +173,26 @@ internal sealed class Viewer : INotifyPropertyChanged
     {
         get
         {
-            if (quotaStale) return Words[quota == null ? "QuotaReadFailed" : "StaleQuota"];
+            if (quotaStale) return Words[quota.HasData ? "StaleQuota" : "QuotaReadFailed"];
             if (!quotaReadAt.HasValue) return Words["WaitQuota"];
-            return quota == null ? Words["NoWeeklyQuota"] : Words.Format("QuotaReadAt", quotaReadAt.Value.ToString("HH:mm:ss", Words.Culture));
+            return quota.HasData ? Words.Format("QuotaReadAt", quotaReadAt.Value.ToString("HH:mm:ss", Words.Culture)) : Words["NoQuota"];
+        }
+    }
+    public QuotaDisplay FiveHourQuota { get; private set; }
+    public QuotaDisplay WeeklyQuota { get; private set; }
+    public bool HasResetCredits { get { return quota.AvailableResets.HasValue; } }
+    public bool HasAvailableResetCredits { get { return quota.AvailableResets > 0; } }
+    public double OverlayWidth { get { return HasResetCredits ? 512 : 448; } }
+    public string ResetCreditCount { get { return Format(quota.AvailableResets); } }
+    public Brush ResetCreditAccent { get { return HasAvailableResetCredits ? BarSpeedInk : BarGripInk; } }
+    public string ResetCreditExpiry
+    {
+        get
+        {
+            var expiry = quota.NextResetCreditExpiry;
+            return expiry.HasValue
+                ? expiry.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss 'UTC'zzz", Words.Culture)
+                : Words["ResetCreditExpiryUnknown"];
         }
     }
     public List<TokenRow> Tokens { get; private set; }
@@ -169,11 +211,7 @@ internal sealed class Viewer : INotifyPropertyChanged
     public string ContextLabel { get { return HasContext ? ContextUsed + " / " + ContextCapacity + " tokens" : Words["WaitingForContext"]; } }
     public string ContextPercent { get { return HasContext ? ContextBar.ToString("0.0", Words.Culture) + "%" : "—"; } }
     public double ContextBar { get { return HasContext ? Math.Min(100, 100.0 * usage.Last.Total.Value / usage.Window.Value) : 0; } }
-    public string QuotaPercent { get { return quota == null ? "—" : quota.Remaining.ToString("0.#", Words.Culture) + "%"; } }
-    public double QuotaBar { get { return quota == null ? 0 : quota.Remaining; } }
-    public Geometry QuotaArc { get { return Ring(QuotaBar); } }
     public Geometry ContextArc { get { return Ring(ContextBar); } }
-    public Brush BarQuotaAccent { get { return quota == null ? BarGripInk : UsageAccent(100 - QuotaBar, lightTheme); } }
     public Brush BarContextAccent { get { return HasContext ? UsageAccent(ContextBar, lightTheme) : BarGripInk; } }
     public Brush BarGripInk { get { return lightTheme ? LightGripInk : DarkGripInk; } }
     public Brush BarTokenInk { get { return lightTheme ? LightTokenInk : DarkTokenInk; } }
@@ -227,26 +265,6 @@ internal sealed class Viewer : INotifyPropertyChanged
             return Words[speedActive ? "WaitingForSample" : "SampleUnavailable"];
         }
     }
-    public string ResetAt
-    {
-        get
-        {
-            return quota == null || !quota.ResetsAt.HasValue
-                ? Words["ResetUnknown"] : quota.ResetsAt.Value.ToLocalTime().ToString("MM-dd HH:mm:ss 'UTC'zzz", Words.Culture);
-        }
-    }
-    public string Countdown
-    {
-        get
-        {
-            if (quota == null || !quota.ResetsAt.HasValue) return "—";
-            var left = quota.ResetsAt.Value - DateTimeOffset.UtcNow;
-            if (left <= TimeSpan.Zero) return Words["WaitingForReset"];
-            var clock = left.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture);
-            return left.Days == 0 ? clock : Words.Format("CountdownDays", left.Days, clock);
-        }
-    }
-    public string ResetCountdownLabel { get { return Words.Format("ResetInValue", Countdown); } }
     public string UsageTime
     {
         get
@@ -257,29 +275,20 @@ internal sealed class Viewer : INotifyPropertyChanged
         }
     }
     private bool HasContext { get { return usage != null && usage.Window.GetValueOrDefault() > 0 && usage.Last.Total.HasValue; } }
-    private string TargetId { get { return wantedId ?? focusedId; } }
+    private string TargetId { get { return pinnedThreadId ?? focusedId; } }
 
     private async void CheckFocus(object sender, EventArgs e)
     {
-        if (closing || checkingFocus) return;
+        if (closing || checkingFocus || pinnedThreadId != null) return;
         checkingFocus = true;
         try
         {
             string current = await Task.Run((Func<string>)desktopFocus.Read);
             if (closing || focusedId == current) return;
             focusedId = current;
-            if (wantedId == null) ResetSelection();
-            else RenderChoices();
+            ResetSelection();
         }
         finally { checkingFocus = false; }
-    }
-
-    private void SelectThread(object sender, SelectionChangedEventArgs e)
-    {
-        if (syncingChoices) return;
-        var choice = selector.SelectedItem as ThreadChoice;
-        wantedId = choice == null ? null : choice.Id;
-        ResetSelection();
     }
 
     private void ResetSelection()
@@ -287,14 +296,13 @@ internal sealed class Viewer : INotifyPropertyChanged
         nextThreads = DateTimeOffset.MinValue;
         SwitchThread(null);
         statusKey = TargetId == null ? "NoOpenSession" : "LoadingSession";
-        RenderChoices();
         Changed(null);
         Tick(null, EventArgs.Empty);
     }
 
     private void ForceRefresh(object sender, RoutedEventArgs e)
     {
-        nextConnection = nextThreads = nextList = nextQuota = nextUsage = nextDesktopSettings = DateTimeOffset.MinValue;
+        nextConnection = nextThreads = nextQuota = nextUsage = nextDesktopSettings = DateTimeOffset.MinValue;
         CheckFocus(null, EventArgs.Empty);
         Tick(null, EventArgs.Empty);
     }
@@ -304,18 +312,15 @@ internal sealed class Viewer : INotifyPropertyChanged
         if (UpdateBarTheme()) Changed(null);
         else
         {
-            Changed("Countdown");
-            Changed("ResetCountdownLabel");
+            FiveHourQuota.UpdateCountdown();
+            WeeklyQuota.UpdateCountdown();
         }
         if (closing || refreshing) return;
         var now = DateTimeOffset.UtcNow;
         bool needsConnection = client == null || client.Closed;
         if (needsConnection && now < nextConnection) return;
-        if (quota != null && quota.ResetsAt.HasValue && quota.ResetsAt <= now && quota.ResetsAt != observedReset)
-        {
-            observedReset = quota.ResetsAt;
-            nextQuota = now;
-        }
+        RefreshAfterReset(quota.FiveHour, now, ref observedFiveHourReset);
+        RefreshAfterReset(quota.Weekly, now, ref observedWeeklyReset);
         refreshing = true;
         try
         {
@@ -328,17 +333,12 @@ internal sealed class Viewer : INotifyPropertyChanged
                 client = new CodexClient(CodexClient.FindExecutable(executable));
                 await client.InitializeAsync();
                 if (closing) return;
-                nextThreads = nextList = nextQuota = nextDesktopSettings = DateTimeOffset.MinValue;
+                nextThreads = nextQuota = nextDesktopSettings = DateTimeOffset.MinValue;
             }
             if (!readingDesktopSettings && now >= nextDesktopSettings)
             {
                 nextDesktopSettings = now.AddSeconds(2);
                 RefreshDesktopSettings(client);
-            }
-            if (!listing && now >= nextList)
-            {
-                nextList = now.AddSeconds(12);
-                RefreshChoices(client);
             }
             if (!readingQuota && now >= nextQuota)
             {
@@ -373,7 +373,7 @@ internal sealed class Viewer : INotifyPropertyChanged
                         lastRenderedTokens = snapshot.Last;
                         Tokens = TokenRows(snapshot);
                     }
-                    statusKey = wantedId == null
+                    statusKey = pinnedThreadId == null
                         ? (snapshot.ObservedAt.HasValue ? "FollowUsage" : "FollowUsagePending")
                         : (snapshot.ObservedAt.HasValue ? "PinnedUsage" : "PinnedUsagePending");
                 }
@@ -420,7 +420,6 @@ internal sealed class Viewer : INotifyPropertyChanged
         {
             Words = words;
             Tokens = TokenRows(usage);
-            RenderChoices();
         }
         if (themeChanged || languageChanged) Changed(null);
     }
@@ -452,7 +451,7 @@ internal sealed class Viewer : INotifyPropertyChanged
         {
             var result = await source.RequestAsync("account/rateLimits/read");
             if (closing || source != client) return;
-            quota = WeeklyQuota.Read(result);
+            quota = AccountQuota.Read(result);
             quotaReadAt = DateTimeOffset.Now;
             quotaStale = false;
         }
@@ -468,19 +467,11 @@ internal sealed class Viewer : INotifyPropertyChanged
         }
     }
 
-    private async void RefreshChoices(CodexClient source)
+    private void RefreshAfterReset(QuotaWindow window, DateTimeOffset now, ref DateTimeOffset? observedReset)
     {
-        listing = true;
-        try
-        {
-            var response = await source.RequestAsync("thread/list", new { limit = 24, sortKey = "updated_at" });
-            if (closing || source != client) return;
-            var rows = response.Get("data") as object[] ?? new object[0];
-            recentThreads = rows.OfType<Json>().Select(ThreadInfo.Read).Where(t => t != null).ToList();
-            RenderChoices();
-        }
-        catch (Exception error) { if (!IsRecoverable(error)) throw; }
-        finally { listing = false; }
+        if (window == null || !window.ResetsAt.HasValue || window.ResetsAt > now || window.ResetsAt == observedReset) return;
+        observedReset = window.ResetsAt;
+        nextQuota = now;
     }
 
     private async Task LoadSelection()
@@ -495,35 +486,8 @@ internal sealed class Viewer : INotifyPropertyChanged
         if (closing || selection != TargetId) return;
         var selected = ThreadInfo.Read(result.Object("thread"));
         SwitchThread(selected);
-        RenderChoices();
         if (selected == null) statusKey = "WaitLocalSession";
         else if (tail == null) statusKey = "NoLocalUsage";
-    }
-
-    private string ThreadLabel(ThreadInfo info)
-    {
-        return string.IsNullOrWhiteSpace(info.Name)
-            ? Words.Format("UnnamedSession", info.Id.Substring(0, Math.Min(info.Id.Length, 8))) : info.Name;
-    }
-
-    private void RenderChoices()
-    {
-        if (selector.IsDropDownOpen) return;
-        var current = thread != null && thread.Id == focusedId ? thread : recentThreads.Find(t => t.Id == focusedId);
-        var choices = new List<ThreadChoice> { new ThreadChoice(null,
-            current == null ? Words["FollowSession"] : Words.Format("FollowingNamedSession", ThreadLabel(current))) };
-        if (thread != null && !recentThreads.Any(t => t.Id == thread.Id))
-            choices.Add(new ThreadChoice(thread.Id, ThreadLabel(thread)));
-        choices.AddRange(recentThreads.Select(t => new ThreadChoice(t.Id, ThreadLabel(t))));
-        if (wantedId != null && !choices.Any(c => c.Id == wantedId))
-            choices.Add(new ThreadChoice(wantedId, Words.Format("SpecifiedSession", wantedId)));
-        if (choices.Select(c => c.Id + "\n" + c.Label).SequenceEqual(
-            selector.Items.Cast<ThreadChoice>().Select(c => c.Id + "\n" + c.Label))) return;
-
-        syncingChoices = true;
-        selector.ItemsSource = choices;
-        selector.SelectedItem = choices.First(c => c.Id == wantedId);
-        syncingChoices = false;
     }
 
     private void SwitchThread(ThreadInfo selected)
@@ -548,6 +512,11 @@ internal sealed class Viewer : INotifyPropertyChanged
 
     private void Changed(string name)
     {
+        if (name == null)
+        {
+            FiveHourQuota.Changed(null);
+            WeeklyQuota.Changed(null);
+        }
         var handler = PropertyChanged;
         if (handler != null) handler(this, new PropertyChangedEventArgs(name));
     }
@@ -625,13 +594,73 @@ internal sealed class Viewer : INotifyPropertyChanged
             new TokenRow(Words["Total"], Format(last.Total), Format(total.Total))
         };
     }
-}
 
-internal sealed class ThreadChoice
-{
-    public string Id { get; private set; }
-    public string Label { get; private set; }
-    public ThreadChoice(string id, string label) { Id = id; Label = label; }
+    internal sealed class QuotaDisplay : INotifyPropertyChanged
+    {
+        private readonly Viewer owner;
+        private readonly Func<QuotaWindow> readWindow;
+        private readonly string captionKey;
+        private readonly string titleKey;
+
+        public QuotaDisplay(Viewer owner, Func<QuotaWindow> readWindow, string captionKey, string titleKey)
+        {
+            this.owner = owner;
+            this.readWindow = readWindow;
+            this.captionKey = captionKey;
+            this.titleKey = titleKey;
+        }
+
+        public UiStrings Words { get { return owner.Words; } }
+        public XmlLanguage DisplayLanguage { get { return owner.DisplayLanguage; } }
+        public bool IsLightTheme { get { return owner.IsLightTheme; } }
+        public Brush BarGripInk { get { return owner.BarGripInk; } }
+        public string Caption { get { return Words[captionKey]; } }
+        public string Title { get { return Words[titleKey]; } }
+        public double Remaining { get { var window = readWindow(); return window == null ? 0 : window.Remaining; } }
+        public Geometry Arc { get { return Ring(Remaining); } }
+        public Brush Accent { get { return readWindow() == null ? BarGripInk : UsageAccent(100 - Remaining, IsLightTheme); } }
+        public string RemainingPercent { get { return FormatPercent(Remaining); } }
+        public string UsedPercent { get { return FormatPercent(100 - Remaining); } }
+        private string FormatPercent(double value) { return readWindow() == null ? "—" : value.ToString("0.#", Words.Culture) + "%"; }
+
+        public string ResetAt
+        {
+            get
+            {
+                var window = readWindow();
+                return window == null || !window.ResetsAt.HasValue
+                    ? Words["ResetUnknown"] : window.ResetsAt.Value.ToLocalTime().ToString("MM-dd HH:mm:ss 'UTC'zzz", Words.Culture);
+            }
+        }
+
+        public string Countdown
+        {
+            get
+            {
+                var window = readWindow();
+                if (window == null || !window.ResetsAt.HasValue) return "—";
+                var left = window.ResetsAt.Value - DateTimeOffset.UtcNow;
+                if (left <= TimeSpan.Zero) return Words["WaitingForReset"];
+                var clock = left.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture);
+                return left.Days == 0 ? clock : Words.Format("CountdownDays", left.Days, clock);
+            }
+        }
+        public string ResetCountdownLabel { get { return Words.Format("ResetInValue", Countdown); } }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        public void Changed(string name)
+        {
+            var handler = PropertyChanged;
+            if (handler != null) handler(this, new PropertyChangedEventArgs(name));
+        }
+
+        public void UpdateCountdown()
+        {
+            Changed("Countdown");
+            Changed("ResetCountdownLabel");
+        }
+    }
 }
 
 internal sealed class TokenRow
