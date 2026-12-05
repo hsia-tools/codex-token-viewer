@@ -1,4 +1,4 @@
-<h1><img src="assets/readme-icon.png" width="30" height="38" align="absmiddle" alt=""> Codex Token Viewer</h1>
+<h1><img src="assets/readme-heading-icon.png" width="30" height="38" align="absmiddle" alt=""> Codex Token Viewer</h1>
 
 [English](README.md) · [下载 Windows x64 便携版](https://github.com/hsia-tools/codex-token-viewer/releases)
 
