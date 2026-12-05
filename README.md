@@ -14,6 +14,10 @@ Codex Token Viewer is a usage tracker for Codex. The bar at the top of the Codex
 
 <img src="assets/previews/tray-menu-en.png" width="300" alt="Tray menu with Recenter at top, Start at Windows sign-in, and Quit Codex Token Viewer">
 
+**Expanded details with sample data**
+
+<img src="assets/previews/detail-panel-en.png" width="540" alt="Expanded panel showing 5-hour and weekly reset countdowns and a token breakdown for the last call and session total">
+
 ## Install and run
 
 Requires Windows x64, .NET Framework 4.8 or newer, and the Codex desktop app. Run the viewer as a regular Windows user. Sign in to Codex under the same Windows user to display account quotas. The viewer uses that sign-in automatically.

@@ -14,6 +14,10 @@ Codex Token Viewer 是一款 Codex 用量统计工具。悬浮条在窗口顶部
 
 <img src="assets/previews/tray-menu-zh-CN.png" width="300" alt="托盘菜单显示恢复顶部居中、登录 Windows 时启动和退出 Codex Token Viewer">
 
+**展开用量详情（示例数据）**
+
+<img src="assets/previews/detail-panel-zh-CN.png" width="540" alt="展开的详情面板显示 5 小时与周额度的重置倒计时，以及最近调用和会话累计的 Token 明细">
+
 ## 安装与运行
 
 需要 Windows x64、.NET Framework 4.8 或更高版本，以及 Codex 桌面端。使用普通 Windows 用户权限即可运行。额度数据来自同一 Windows 用户下的 Codex 登录，悬浮条会直接使用这份登录状态。
