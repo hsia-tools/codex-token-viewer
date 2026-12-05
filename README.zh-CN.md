@@ -9,29 +9,20 @@ Codex Token Viewer 是一个独立的 Windows 桌面用量工具。它在 Codex 
 需要 Windows x64、.NET Framework 4.8 或更高版本，以及 Codex 桌面端。使用普通 Windows 用户权限即可运行。额度数据来自同一 Windows 用户下的 Codex 登录，悬浮条会直接使用这份登录状态。
 
 1. 从 Release 的附件中下载 Windows x64 便携 ZIP，完整解压到一个会长期保留的文件夹。
-2. 双击 `CodexTokenViewer.exe`，打开 Codex 并切到前台。先启动悬浮条程序时，它会在后台等待 Codex 窗口出现。
+2. 双击 `CodexTokenViewer.exe`。在 Windows 右下角通知区域或「显示隐藏图标」中可找到薄荷绿仪表图标。程序会等待 Codex 打开并切到前台。
 3. 悬停查看各项明细。点击任一个额度图标打开详情，再点一次或按 `Esc` 收起。
 
-### 随 Codex 自动启停
+### 登录启动与 Codex 窗口
 
-如果悬浮条正在运行，先在右键菜单中选择「退出悬浮条」。再用普通 Windows 用户权限在解压目录打开 PowerShell，执行一次以下命令。
+首次运行时，程序会给当前用户添加 Windows 启动快捷方式。以后每次登录 Windows，后台监听会自动启动。右键托盘图标可切换「登录 Windows 时启动」，有勾表示启动快捷方式已存在。关闭后会记住设置。
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\autostart.ps1
-```
-
-脚本会立即启动后台监听，并为当前用户添加 Windows 登录启动项。以后打开 Codex 并切到前台，悬浮条会自动出现。关闭最后一个 Codex 窗口时，悬浮条和额度连接都会关闭，后台监听会等待下次打开 Codex。
+Codex 切到前台时，悬浮条会自动出现。从 Codex 打开 Windows 托盘时，悬浮条会保持可见。关闭最后一个 Codex 窗口时，悬浮条和额度连接都会关闭，托盘图标仍可使用，后台监听会等待下次打开 Codex。
 
 ### 升级、停用和移除
 
-- **升级或移动。** 将 Codex 切到前台，右键悬浮条并选择「退出悬浮条」。解压新版或移动安装目录后，如果此前启用了自动启动，请在新目录再次运行 `autostart.ps1` 更新启动项。
-- **停用登录启动。** 在当前启动项指向的目录中执行下面的命令。要同时停止已经运行的监听，右键选择「退出悬浮条」。
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\autostart.ps1 -Disable
-```
-
-- **移除。** 如果已启用自动启动，请先停用，再退出悬浮条并删除解压目录。
+- **升级或移动。** 先退出当前版本，再双击新目录里的 EXE。此版本可通过托盘菜单中的「退出 Codex Token Viewer」结束。已有的启动项会更新到新位置。
+- **停用登录启动。** 在托盘菜单中取消勾选「登录 Windows 时启动」。要同时停止正在运行的监听，再选择「退出 Codex Token Viewer」。
+- **移除。** 先停用登录启动，再退出程序并删除解压目录。
 
 ## 统计条显示什么
 
@@ -44,15 +35,15 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\autostart.ps1 -Disable
 | 缓存命中率 | 缓存命中的输入 Token 除以总输入 Token |
 | 输出速度 | 当前会话最近一次可用的 `tok/s` 估算值 |
 
-悬浮条、悬停卡片、详情和右键菜单都跟随 Codex 的主题和界面语言，支持简体中文和英文。选择自动检测时采用 Windows 显示语言，其他语言暂用英文。
+悬浮条、悬停卡片和详情跟随 Codex 的主题和界面语言。托盘菜单初始采用 Windows 的主题和显示语言，读取到 Codex 设置后自动跟随。关闭 Codex 后，托盘沿用本次运行中最近读取的设置。Windows 启用高对比度时，托盘菜单使用系统样式。支持简体中文和英文，其他语言暂用英文。
 
 ## 位置与操作
 
-拖动左侧点阵手柄可调整位置，手柄获得焦点时可用方向键微调。右键菜单可恢复顶部居中或退出。点击详情中的「刷新」可重新读取数据。
+拖动左侧点阵手柄可调整位置，手柄获得焦点时可用方向键微调。托盘菜单中的「恢复顶部居中」可随时重置位置，Codex 关闭时也可使用。点击详情中的「刷新」可重新读取数据。
 
 ## 常见问题
 
-- **悬浮条没出现。** 把 Codex 桌面窗口切到前台，再运行 `CodexTokenViewer.exe`。如果刚移动目录或更新版本，请在当前目录重新执行自动启动命令。
+- **悬浮条没出现。** 把 Codex 桌面窗口切到前台，再运行 `CodexTokenViewer.exe`。如果登录 Windows 后没有自动启动，检查托盘菜单中的「登录 Windows 时启动」，以及 Windows「设置 → 应用 → 启动」中是否已启用这项程序。
 - **部分指标显示横线。** 额度窗口和重置次数取决于 Codex 为当前登录账号返回的数据。上下文和 Token 指标需要当前对话有本地用量记录。
 - **找不到 Codex CLI。** 启动时可传入 `codex.exe` 的完整路径。有需要时也可通过 `--thread` 固定会话。
 

@@ -11,8 +11,16 @@ using System.Windows.Threading;
 
 internal sealed class CodexWindow
 {
+    internal enum ForegroundRole { Other, Codex, Viewer, ShellPopup }
+
     private const int RootWindow = 2;
+    private const uint NextWindow = 2;
     private const uint OwnerWindow = 4;
+    private const int ExtendedStyle = -20;
+    private const int ToolWindow = 0x00000080;
+    private const int AppWindow = 0x00040000;
+    private const int NoActivate = 0x08000000;
+    private const int Cloaked = 14;
     private const uint KeepSizeOrderAndFocus = 0x0001 | 0x0004 | 0x0010 | 0x0200;
     private readonly Window overlay;
     private readonly FrameworkElement band;
@@ -24,7 +32,8 @@ internal sealed class CodexWindow
     private readonly uint ownPid;
     private IntPtr lastForeground;
     private IntPtr target;
-    private bool foregroundIsCodex;
+    private ForegroundRole foregroundRole;
+    private bool followingCodex;
     private bool overlayHadFocus;
     private bool dragging;
     private Point offset;
@@ -58,7 +67,9 @@ internal sealed class CodexWindow
     {
         bool found = false;
         EnumWindows(delegate(IntPtr hwnd, IntPtr state) {
-            if (GetWindow(hwnd, OwnerWindow) != IntPtr.Zero || !IsCodexDesktop(hwnd)) return true;
+            if (GetWindow(hwnd, OwnerWindow) != IntPtr.Zero || !IsWindowVisible(hwnd)) return true;
+            string windowClass = WindowClass(hwnd);
+            if (!IsElectronWindow(windowClass) || ReadAppWindowRole(hwnd, windowClass) != ForegroundRole.Codex) return true;
             found = true;
             return false;
         }, IntPtr.Zero);
@@ -115,20 +126,21 @@ internal sealed class CodexWindow
     private void Sync()
     {
         var foreground = GetAncestor(GetForegroundWindow(), RootWindow);
-        bool interacting = foreground != IntPtr.Zero && ProcessId(foreground) == ownPid;
         if (foreground != lastForeground)
         {
             lastForeground = foreground;
-            foregroundIsCodex = IsCodexDesktop(foreground);
+            foregroundRole = ReadForegroundRole(foreground);
+            followingCodex = ContinuesFollowing(foregroundRole, followingCodex);
         }
-        if (foregroundIsCodex)
+        if (foregroundRole == ForegroundRole.Codex)
         {
             if (overlayHadFocus) collapse();
             target = foreground;
         }
-        overlayHadFocus = interacting;
+        overlayHadFocus = overlay.IsVisible && foregroundRole == ForegroundRole.Viewer;
 
-        if ((!foregroundIsCodex && !interacting) || !IsWindowVisible(target) || IsIconic(target) || !Anchor())
+        if (!followingCodex || !IsPresent(target) ||
+            (foregroundRole != ForegroundRole.Codex && !IsFrontmostApplication(target, ownPid)) || !Anchor())
         {
             if (overlay.IsVisible) { collapse(); overlay.Hide(); }
             return;
@@ -138,6 +150,57 @@ internal sealed class CodexWindow
             overlay.Show();
             Anchor();
         }
+    }
+
+    internal static bool ContinuesFollowing(ForegroundRole role, bool following)
+    {
+        return role == ForegroundRole.Codex || (role != ForegroundRole.Other && following);
+    }
+
+    private ForegroundRole ReadForegroundRole(IntPtr hwnd)
+    {
+        // The foreground can briefly be empty while Windows hands focus to a popup.
+        if (hwnd == IntPtr.Zero || !IsWindowVisible(hwnd)) return ForegroundRole.ShellPopup;
+        if (ProcessId(hwnd) == ownPid) return ForegroundRole.Viewer;
+        var role = ReadAppWindowRole(hwnd);
+        // Some shell-hosted popups have a generic foreground class. Check the actual flyout as well.
+        if (role == ForegroundRole.Other && !IsApplicationStyle(GetWindowLong(hwnd, ExtendedStyle)) &&
+            (IsPresent(FindWindow("TopLevelWindowForOverflowXamlIsland", null)) ||
+             IsPresent(FindWindow("NotifyIconOverflowWindow", null))))
+            return ForegroundRole.ShellPopup;
+        return role;
+    }
+
+    internal static bool IsFrontmostApplication(IntPtr target, uint viewerPid)
+    {
+        Rect targetBounds;
+        if (!GetWindowRect(target, out targetBounds)) return false;
+        // Walk the Z order. Other monitors and shell or tool windows do not cover this application.
+        IntPtr hwnd = GetTopWindow(IntPtr.Zero);
+        for (var remaining = 512; hwnd != IntPtr.Zero && remaining > 0; remaining--, hwnd = GetWindow(hwnd, NextWindow))
+        {
+            if (hwnd == target) return true;
+            if (ProcessId(hwnd) == viewerPid || !IsPresent(hwnd) || GetWindow(hwnd, OwnerWindow) != IntPtr.Zero ||
+                !IsApplicationStyle(GetWindowLong(hwnd, ExtendedStyle))) continue;
+            Rect bounds;
+            if (!GetWindowRect(hwnd, out bounds) || !targetBounds.Intersects(bounds)) continue;
+            string windowClass = WindowClass(hwnd);
+            if (!IsDesktopSurface(windowClass) && ReadAppWindowRole(hwnd, windowClass) != ForegroundRole.ShellPopup)
+                return false;
+        }
+        return false;
+    }
+
+    private static bool IsPresent(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero || !IsWindowVisible(hwnd) || IsIconic(hwnd)) return false;
+        int cloaked;
+        return DwmGetWindowAttribute(hwnd, Cloaked, out cloaked, sizeof(int)) != 0 || cloaked == 0;
+    }
+
+    internal static bool IsApplicationStyle(int style)
+    {
+        return (style & AppWindow) != 0 || (style & (ToolWindow | NoActivate)) == 0;
     }
 
     private bool Anchor()
@@ -184,32 +247,73 @@ internal sealed class CodexWindow
         return id;
     }
 
-    private static bool IsCodexDesktop(IntPtr hwnd)
+    private static string WindowClass(IntPtr hwnd)
     {
-        if (hwnd == IntPtr.Zero || !IsWindowVisible(hwnd)) return false;
-        var windowClass = new StringBuilder(100);
-        GetClassName(hwnd, windowClass, windowClass.Capacity);
-        if (!windowClass.ToString().StartsWith("Chrome_WidgetWin_", StringComparison.Ordinal)) return false;
+        var name = new StringBuilder(100);
+        GetClassName(hwnd, name, name.Capacity);
+        return name.ToString();
+    }
+
+    private static ForegroundRole ReadAppWindowRole(IntPtr hwnd, string windowClass = null)
+    {
+        if (hwnd == IntPtr.Zero || !IsWindowVisible(hwnd)) return ForegroundRole.Other;
+        windowClass = windowClass ?? WindowClass(hwnd);
         try
         {
             using (var process = Process.GetProcessById((int)ProcessId(hwnd)))
-                return process.ProcessName.Equals("Codex", StringComparison.OrdinalIgnoreCase) ||
-                    process.ProcessName.Equals("ChatGPT", StringComparison.OrdinalIgnoreCase);
+                return ClassifyAppWindow(windowClass, process.ProcessName);
         }
-        catch (ArgumentException) { return false; }
-        catch (InvalidOperationException) { return false; }
-        catch (System.ComponentModel.Win32Exception) { return false; }
+        catch (ArgumentException) { return ForegroundRole.Other; }
+        catch (InvalidOperationException) { return ForegroundRole.Other; }
+        catch (System.ComponentModel.Win32Exception) { return ForegroundRole.Other; }
+    }
+
+    internal static ForegroundRole ClassifyAppWindow(string windowClass, string processName)
+    {
+        if (IsElectronWindow(windowClass) &&
+            (string.Equals(processName, "Codex", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(processName, "ChatGPT", StringComparison.OrdinalIgnoreCase)))
+            return ForegroundRole.Codex;
+        if (IsDesktopSurface(windowClass)) return ForegroundRole.Other;
+        if (string.Equals(processName, "ShellExperienceHost", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(processName, "ShellHost", StringComparison.OrdinalIgnoreCase))
+            return ForegroundRole.ShellPopup;
+        if (string.Equals(processName, "explorer", StringComparison.OrdinalIgnoreCase) &&
+            windowClass != "CabinetWClass" && windowClass != "ExploreWClass" &&
+            windowClass != "ShellTabWindowClass" && windowClass != "#32770")
+            return ForegroundRole.ShellPopup;
+        return ForegroundRole.Other;
+    }
+
+    private static bool IsElectronWindow(string name)
+    {
+        return name.StartsWith("Chrome_WidgetWin_", StringComparison.Ordinal);
+    }
+
+    private static bool IsDesktopSurface(string name)
+    {
+        return name == "Progman" || name == "WorkerW" || name == "MultitaskingViewFrame";
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct Rect { public int Left, Top, Right, Bottom; }
+    private struct Rect
+    {
+        public int Left, Top, Right, Bottom;
+        public bool Intersects(Rect other)
+        {
+            return Left < other.Right && Right > other.Left && Top < other.Bottom && Bottom > other.Top;
+        }
+    }
     [StructLayout(LayoutKind.Sequential)]
     private struct NativePoint { public int X, Y; }
 
     private delegate bool EnumWindowsCallback(IntPtr hwnd, IntPtr state);
 
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsCallback callback, IntPtr state);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string className, string title);
+    [DllImport("user32.dll")] private static extern IntPtr GetTopWindow(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hwnd, uint command);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(IntPtr hwnd, int index);
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, int flags);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
@@ -221,4 +325,5 @@ internal sealed class CodexWindow
     [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
 }

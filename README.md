@@ -9,29 +9,20 @@ An independent Windows desktop companion that puts a small, transparent usage ba
 Requires Windows x64, .NET Framework 4.8 or newer, and the Codex desktop app. Run the viewer as a regular Windows user. Sign in to Codex under the same Windows user to display account quotas. The viewer uses that sign-in automatically.
 
 1. Download the Windows x64 portable ZIP from the release assets and extract all files into a folder you plan to keep.
-2. Double-click `CodexTokenViewer.exe`, then open Codex and bring it to the foreground. If the viewer starts first, it waits for the Codex window.
+2. Double-click `CodexTokenViewer.exe`. Look for the mint gauge icon in the Windows notification area or under **Show hidden icons**. The viewer waits for Codex to open and come to the foreground.
 3. Hover over a metric for its breakdown. Click either quota metric to open the details panel. Click it again or press `Esc` to close the panel.
 
-### Follow Codex automatically
+### Startup and Codex windows
 
-For automatic startup, exit any running copy using **Quit HUD** in the bar's right-click menu. Open PowerShell in the extracted folder and run the following command once as your regular Windows user.
+On first run, the viewer adds its shortcut to the current user's Windows Startup folder. At future Windows sign-ins, the watcher starts automatically. Right-click the tray icon and toggle **Start at Windows sign-in**. The checkmark indicates an existing startup shortcut. The viewer remembers when you turn it off.
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\autostart.ps1
-```
-
-The script starts the watcher immediately and adds a shortcut to your Windows Startup folder for future sign-ins. The bar appears when Codex opens and comes to the foreground. When the last Codex window closes, the bar closes and its quota connection ends. The watcher stays in the background so the bar can return the next time you open Codex.
+The bar appears when Codex comes to the foreground and stays visible when you open the Windows notification area from Codex. Closing the last Codex window closes the bar and its quota connection. The tray icon stays available while the watcher waits for Codex to open again.
 
 ### Update, disable startup, or remove
 
-- **Update or move.** With Codex in the foreground, right-click the bar and select **Quit HUD**. Extract the new ZIP or move the installation. If you enabled automatic startup, run `autostart.ps1` again from the new folder to update the shortcut.
-- **Disable future startup.** Run the following command in the folder the shortcut currently points to. To stop the running watcher as well, right-click the bar and select **Quit HUD**.
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\autostart.ps1 -Disable
-```
-
-- **Remove.** Disable startup if enabled, quit the viewer, then delete the extracted folder.
+- **Update or move.** Exit the current viewer before double-clicking the EXE in its new folder. To exit this version, select **Quit Codex Token Viewer** from the tray menu. An existing viewer startup shortcut will point to the new location.
+- **Disable future startup.** Turn off **Start at Windows sign-in** in the tray menu. To stop the running watcher as well, select **Quit Codex Token Viewer**.
+- **Remove.** Turn off startup, quit the viewer, then delete the extracted folder.
 
 ## What the bar shows
 
@@ -44,15 +35,15 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\autostart.ps1 -Disable
 | Cache hit rate | Cached input tokens divided by total input tokens |
 | Output speed | The most recent usable estimate in tokens per second |
 
-The bar, tooltips, details, and context menu follow the Codex theme and interface language. The available languages are English and Simplified Chinese. Auto-detect uses the Windows display language. Other languages fall back to English.
+The bar, tooltips, and details follow the Codex theme and interface language. The tray menu starts with the Windows theme and display language, then uses the Codex settings once available. While Codex is closed, it retains the last settings read during this run. With Windows high contrast enabled, the tray menu uses the system styling. Supported languages are English and Simplified Chinese. Other languages fall back to English.
 
 ## Position and controls
 
-Drag the dotted handle to move the bar. Use the arrow keys while the handle has focus to fine-tune its position. The context menu can recenter the bar at the top or quit the viewer. Use the Refresh button in the details panel to request current data.
+Drag the dotted handle to move the bar. Use the arrow keys while the handle has focus to fine-tune its position. Choose **Recenter at top** from the tray menu to reset its position, including when Codex is closed. Use the Refresh button in the details panel to request current data.
 
 ## Troubleshooting
 
-- **The bar is missing.** Bring the Codex desktop app to the foreground and run `CodexTokenViewer.exe`. If you recently moved or updated the files, run the startup command again from the current folder.
+- **The bar is missing.** Bring the Codex desktop app to the foreground and run `CodexTokenViewer.exe`. If the viewer fails to start after Windows sign-in, check **Start at Windows sign-in** in its tray menu and check that Windows has enabled the viewer under **Settings → Apps → Startup**.
 - **Some metrics show a dash.** Quota windows and reset credits are shown as returned for the signed-in account. Context and Token metrics require local usage records for the selected conversation.
 - **The viewer cannot find the Codex CLI.** Start the viewer with the full path to `codex.exe`. The optional `--thread` argument pins a single session when needed.
 

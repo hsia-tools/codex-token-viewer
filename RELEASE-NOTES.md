@@ -1,33 +1,25 @@
-# Codex Token Viewer v0.2.0 for Windows x64
+# Codex Token Viewer v0.2.1 for Windows x64
 
-Codex Token Viewer follows the active Codex conversation. The overlay shows context, token usage, cache hit rate, output speed, and the account quotas Codex returns, including 5-hour and weekly countdowns and available quota resets when provided. It supports English and Simplified Chinese and follows the Codex theme.
+The viewer now has a Windows tray icon. Right-click it to recenter the bar, toggle **Start at Windows sign-in**, or quit, even while Codex is closed. On first run the viewer adds a startup shortcut for the current user. Turning startup off is remembered.
+
+The tray menu follows the Codex light or dark theme and supports English and Simplified Chinese. It retains the last settings it read while the viewer continues running after Codex closes. When the Windows notification area takes focus, the bar stays visible while its Codex window remains the frontmost application in that area.
 
 ## Install and run
 
-1. Use Windows x64 with .NET Framework 4.8 or newer and the Codex desktop app. Sign in to Codex under the same Windows user to see account quotas.
-2. Download `CodexTokenViewer-v0.2.0-windows-x64.zip` from the release assets and extract all files into a folder you plan to keep. Run `CodexTokenViewer.exe` as a regular Windows user and bring Codex to the foreground.
-3. To enable automatic startup, quit any running viewer, open PowerShell in the extracted folder, and run the command below once.
+1. On Windows x64 with .NET Framework 4.8 or newer, download `CodexTokenViewer-v0.2.1-windows-x64.zip` from the release assets and extract it to a folder you plan to keep.
+2. Double-click `CodexTokenViewer.exe` as a regular Windows user. Open the Codex desktop app, sign in under the same Windows user for account quotas, and bring Codex to the foreground.
+3. Look for the mint gauge in the Windows notification area or under **Show hidden icons**. If upgrading from v0.2.0, select **Quit HUD** from the old bar before launching the new EXE. The viewer updates an existing startup shortcut automatically.
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\autostart.ps1
-```
-
-The script starts a watcher now and at each Windows sign-in. The bar appears when Codex comes to the foreground. Closing the last Codex window closes the bar and its quota connection. The watcher waits for Codex to open again.
-
-To update or move the viewer, quit it first and rerun the startup command in the new folder if you enabled it previously. To remove the Startup shortcut, run the same command with `-Disable` from the folder it points to. Right-click the bar and choose **Quit HUD** to stop the running watcher. You can then delete the extracted folder. [Full instructions and troubleshooting](https://github.com/hsia-tools/codex-token-viewer#install-and-run)
+The bar closes and releases its quota connection when the last Codex window closes. The tray icon remains available. To remove the viewer, turn off **Start at Windows sign-in** from the tray menu, select **Quit Codex Token Viewer**, then delete the extracted folder. [Full instructions and troubleshooting](https://github.com/hsia-tools/codex-token-viewer#install-and-run)
 
 ## 简体中文
 
-悬浮条自动跟随 Codex 当前对话，显示上下文、Token 用量、缓存命中率、输出速度，以及 Codex 为当前账号返回的额度。账号提供相应数据时，可查看 5 小时和周额度倒计时、可用重置次数和到期时间。界面支持简体中文和英文，并跟随 Codex 主题。
+新增 Windows 托盘图标。即使 Codex 没有打开，也可以右键托盘图标恢复顶部居中、切换「登录 Windows 时启动」或退出。首次运行会为当前用户添加启动快捷方式，之后会记住手动关闭的设置。
 
-1. 使用 Windows x64、.NET Framework 4.8 或更高版本和 Codex 桌面端。请在同一个 Windows 用户下登录 Codex，以读取账号额度。
-2. 从发布附件下载 `CodexTokenViewer-v0.2.0-windows-x64.zip`，完整解压到固定目录。以普通用户运行 `CodexTokenViewer.exe`，再把 Codex 切到前台。
-3. 若要自动启动，请先退出正在运行的悬浮条，再在解压目录打开 PowerShell，执行一次以下命令。
+托盘菜单跟随 Codex 的浅色或深色主题，支持简体中文和英文。关闭 Codex 后，只要 Viewer 仍在运行，托盘菜单就会沿用最近读取的设置。Windows 托盘接管焦点时，只要原来的 Codex 窗口仍在其屏幕区域最前方，悬浮条就会保持可见。
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\autostart.ps1
-```
+1. 在装有 .NET Framework 4.8 或更高版本的 Windows x64 上，从发布附件下载 `CodexTokenViewer-v0.2.1-windows-x64.zip`，并完整解压到固定目录。
+2. 以普通用户双击 `CodexTokenViewer.exe`。在同一 Windows 用户下打开并登录 Codex 桌面端，再把 Codex 切到前台。
+3. 在 Windows 右下角通知区域或「显示隐藏图标」中找到薄荷绿仪表图标。从 v0.2.0 升级时，先在旧版悬浮条的右键菜单中选择「退出悬浮条」，再启动新版 EXE。已有的启动项会自动更新到新位置。
 
-脚本会立即启动监听，并在以后登录 Windows 时自动启动。Codex 切到前台时悬浮条出现。关闭最后一个 Codex 窗口会收起悬浮条并断开额度连接，后台继续等待 Codex 再次打开。
-
-升级或移动前请先退出悬浮条。若已启用自动启动，在新目录重新执行启动命令即可更新指向。停用时，在当前启动项指向的目录运行同一命令并加上 `-Disable`。右键选择「退出悬浮条」可停止正在运行的监听，随后即可删除解压目录。[完整步骤和常见问题](https://github.com/hsia-tools/codex-token-viewer/blob/main/README.zh-CN.md#安装与运行)
+关闭最后一个 Codex 窗口时，悬浮条会收起并断开额度连接，托盘图标仍可使用。要移除程序，先在托盘菜单中取消勾选「登录 Windows 时启动」，再选择「退出 Codex Token Viewer」并删除解压目录。[完整步骤和常见问题](https://github.com/hsia-tools/codex-token-viewer/blob/main/README.zh-CN.md#安装与运行)

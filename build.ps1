@@ -7,6 +7,9 @@ $src = Join-Path $PSScriptRoot 'src'
 $exe = Join-Path $PSScriptRoot 'CodexTokenViewer.exe'
 $wpf = Join-Path $framework 'WPF'
 $references = @(
+    (Join-Path $framework 'Microsoft.CSharp.dll'),
+    (Join-Path $framework 'System.Drawing.dll'),
+    (Join-Path $framework 'System.Windows.Forms.dll'),
     (Join-Path $framework 'System.Web.Extensions.dll'),
     (Join-Path $framework 'System.Xaml.dll'),
     (Join-Path $wpf 'WindowsBase.dll'),
@@ -15,8 +18,10 @@ $references = @(
 ) | ForEach-Object { '/reference:' + $_ }
 $sources = @(Get-ChildItem -LiteralPath $src -File -Filter '*.cs' | Select-Object -ExpandProperty FullName)
 $resource = '/resource:' + (Join-Path $src 'Viewer.xaml') + ',Viewer.xaml'
+$icon = Join-Path $PSScriptRoot 'assets\TrayIcon.ico'
+$iconResource = '/resource:' + $icon + ',TrayIcon.ico'
 $manifest = '/win32manifest:' + (Join-Path $src 'app.manifest')
 
-& $compiler /nologo /utf8output /codepage:65001 /warnaserror+ /optimize+ /platform:x64 /target:winexe ("/out:$exe") $resource $manifest @references @sources
+& $compiler /nologo /utf8output /codepage:65001 /warnaserror+ /optimize+ /platform:x64 /target:winexe ("/out:$exe") $resource $iconResource ("/win32icon:$icon") $manifest @references @sources
 if ($LASTEXITCODE -ne 0) { throw "C# compiler exited with code $LASTEXITCODE." }
 Write-Output $exe

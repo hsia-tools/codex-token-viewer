@@ -14,13 +14,16 @@ if (Test-Path -LiteralPath $linkPath) {
             [IO.Path]::GetFileName($existing.TargetPath) -eq 'CodexTokenViewer.exe'
         if ($Disable -or -not $knownShortcut) { throw 'The existing startup shortcut belongs to a different installation.' }
     }
-    if ($Disable) {
-        Remove-Item -LiteralPath $linkPath
-        Write-Output 'Codex Token Viewer startup disabled.'
-        return
-    }
 }
-if ($Disable) { Write-Output 'Codex Token Viewer has no startup shortcut.'; return }
+if ($Disable) {
+    $state = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)) 'CodexTokenViewer'
+    New-Item -ItemType Directory -Path $state -Force | Out-Null
+    $marker = Join-Path $state 'startup-initialized'
+    if (-not (Test-Path -LiteralPath $marker)) { [IO.File]::WriteAllText($marker, '') }
+    if (Test-Path -LiteralPath $linkPath) { Remove-Item -LiteralPath $linkPath }
+    Write-Output 'Codex Token Viewer startup disabled.'
+    return
+}
 if (-not (Test-Path -LiteralPath $viewer -PathType Leaf)) { throw 'Build CodexTokenViewer.exe before enabling startup.' }
 if (-not (Test-Path -LiteralPath $startup -PathType Container)) { New-Item -ItemType Directory -Path $startup | Out-Null }
 $link = $shell.CreateShortcut($linkPath)

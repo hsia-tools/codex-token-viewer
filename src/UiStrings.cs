@@ -11,7 +11,9 @@ internal sealed class UiStrings
     // Each entry is ordered as Simplified Chinese, English.
     private static readonly Dictionary<string, string[]> Translations = new Dictionary<string, string[]> {
         { "Recenter", new[] { "恢复顶部居中", "Recenter at top" } },
-        { "Quit", new[] { "退出悬浮条", "Quit HUD" } },
+        { "QuitViewer", new[] { "退出 Codex Token Viewer", "Quit Codex Token Viewer" } },
+        { "StartWithWindows", new[] { "登录 Windows 时启动", "Start at Windows sign-in" } },
+        { "StartupUpdateFailed", new[] { "无法更新 Windows 启动项。请检查当前用户的启动文件夹。", "Could not update the Windows startup entry. Check your Startup folder." } },
         { "Move", new[] { "移动统计条", "Move HUD" } },
         { "MoveHint", new[] { "按住手柄拖动，或用方向键微调位置。", "Drag the handle or use the arrow keys to nudge." } },
         { "QuotaAndDetails", new[] { "额度及统计详情", "Quota and usage details" } },

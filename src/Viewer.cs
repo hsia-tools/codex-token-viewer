@@ -29,24 +29,34 @@ internal static class Program
         {
             if (!first) return;
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            var lifecycle = new OverlayLifecycle(() => CreateOverlay(Option(args, "--codex"), Option(args, "--thread")));
-            var watcher = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-            watcher.Tick += delegate { lifecycle.Sync(CodexWindow.HasOpenDesktop()); };
-            app.Startup += delegate {
-                lifecycle.Sync(CodexWindow.HasOpenDesktop());
-                watcher.Start();
-            };
-            app.Exit += delegate { watcher.Stop(); };
-            app.Run();
+            var startup = new StartupRegistration();
+            var position = new OverlayPosition();
+            using (var tray = new ViewerTray(startup, app.Shutdown))
+            {
+                var lifecycle = new OverlayLifecycle(() => CreateOverlay(Option(args, "--codex"), Option(args, "--thread"), position, tray));
+                tray.RecenterRequested += delegate { lifecycle.Recenter(position); };
+                var watcher = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                watcher.Tick += delegate { lifecycle.Sync(CodexWindow.HasOpenDesktop()); };
+                app.Startup += delegate {
+                    startup.Initialize();
+                    tray.Show();
+                    lifecycle.Sync(CodexWindow.HasOpenDesktop());
+                    watcher.Start();
+                };
+                app.Exit += delegate { watcher.Stop(); };
+                app.Run();
+            }
         }
     }
 
-    private static Window CreateOverlay(string executable, string threadId)
+    private static Window CreateOverlay(string executable, string threadId, OverlayPosition position, ViewerTray tray)
     {
         using (var markup = Assembly.GetExecutingAssembly().GetManifestResourceStream("Viewer.xaml"))
         {
             var window = (Window)XamlReader.Load(markup);
-            window.DataContext = new Viewer(window, executable, threadId);
+            var viewer = new Viewer(window, executable, threadId, position);
+            viewer.DesktopAppearanceRead += tray.SetDesktopAppearance;
+            window.DataContext = viewer;
             return window;
         }
     }
@@ -65,6 +75,13 @@ internal sealed class OverlayLifecycle
     private bool codexOpen;
 
     public OverlayLifecycle(Func<Window> createOverlay) { this.createOverlay = createOverlay; }
+
+    public void Recenter(OverlayPosition position)
+    {
+        var viewer = overlay == null ? null : overlay.DataContext as Viewer;
+        if (viewer == null) position.Save(new Point());
+        else viewer.Recenter();
+    }
 
     public void Sync(bool open)
     {
@@ -90,6 +107,7 @@ internal sealed class Viewer : INotifyPropertyChanged
     private static readonly Color DarkCacheTint = Color.FromRgb(112, 228, 211);
     private static readonly SolidColorBrush LightSpeedInk = Ink(21, 87, 114);
     private static readonly SolidColorBrush DarkSpeedInk = Ink(179, 223, 246);
+    private readonly CodexWindow placement;
     private readonly ToggleButton summary;
     private readonly FrameworkElement details;
     private readonly DispatcherTimer timer;
@@ -125,8 +143,9 @@ internal sealed class Viewer : INotifyPropertyChanged
     private DateTimeOffset? observedWeeklyReset;
 
     public event PropertyChangedEventHandler PropertyChanged;
+    public event Action<UiStrings, string> DesktopAppearanceRead;
 
-    public Viewer(Window window, string executable, string threadId, OverlayPosition savedPosition = null)
+    public Viewer(Window window, string executable, string threadId, OverlayPosition savedPosition)
     {
         this.executable = executable;
         pinnedThreadId = threadId;
@@ -140,10 +159,8 @@ internal sealed class Viewer : INotifyPropertyChanged
         summary.Unchecked += delegate { details.Visibility = Visibility.Collapsed; };
         var band = (Border)window.FindName("MetricsBand");
         var handle = (Thumb)window.FindName("MoveBar");
-        var placement = new CodexWindow(window, band, details, handle, savedPosition ?? new OverlayPosition(),
+        placement = new CodexWindow(window, band, details, handle, savedPosition,
             delegate { summary.IsChecked = false; });
-        ((MenuItem)band.ContextMenu.Items[0]).Click += delegate { placement.ResetPosition(); };
-        ((MenuItem)band.ContextMenu.Items[1]).Click += delegate { Application.Current.Shutdown(); };
         ((Button)window.FindName("Refresh")).Click += ForceRefresh;
         window.PreviewKeyDown += delegate(object sender, KeyEventArgs key) {
             if (key.Key != Key.Escape || summary.IsChecked != true) return;
@@ -165,6 +182,8 @@ internal sealed class Viewer : INotifyPropertyChanged
         window.Closed += delegate { closing = true; timer.Stop(); focusTimer.Stop(); if (client != null) client.Dispose(); };
         placement.Start();
     }
+
+    public void Recenter() { placement.ResetPosition(); }
 
     public UiStrings Words { get; private set; }
     public XmlLanguage DisplayLanguage { get { return XmlLanguage.GetLanguage(Words.Culture.Name); } }
@@ -403,11 +422,16 @@ internal sealed class Viewer : INotifyPropertyChanged
 
     private bool UpdateBarTheme()
     {
-        bool useLightTheme = codexTheme == "light" ||
-            (codexTheme != "dark" && !Equals(Registry.GetValue(WindowsThemeKey, "AppsUseLightTheme", 1), 0));
+        bool useLightTheme = UsesLightTheme(codexTheme);
         if (lightTheme == useLightTheme) return false;
         lightTheme = useLightTheme;
         return true;
+    }
+
+    public static bool UsesLightTheme(string preference)
+    {
+        return preference == "light" ||
+            (preference != "dark" && !Equals(Registry.GetValue(WindowsThemeKey, "AppsUseLightTheme", 1), 0));
     }
 
     private void ApplyDesktopSettings(Json desktop)
@@ -421,6 +445,8 @@ internal sealed class Viewer : INotifyPropertyChanged
             Words = words;
             Tokens = TokenRows(usage);
         }
+        var handler = DesktopAppearanceRead;
+        if (handler != null) handler(Words, codexTheme);
         if (themeChanged || languageChanged) Changed(null);
     }
 

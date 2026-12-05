@@ -100,53 +100,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="CardMenu" TargetType="ContextMenu" BasedOn="{StaticResource CardSurface}">
-            <Setter Property="DataContext" Value="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"/>
-            <Setter Property="Language" Value="{Binding DisplayLanguage}"/>
-            <Setter Property="FontFamily" Value="Segoe UI, Microsoft YaHei UI"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="MinWidth" Value="170"/>
-            <Setter Property="Padding" Value="4"/>
-            <Setter Property="UseLayoutRounding" Value="True"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ContextMenu">
-                        <Border Style="{StaticResource CardFrame}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                Padding="{TemplateBinding Padding}" BorderThickness="{TemplateBinding BorderThickness}">
-                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="CardMenuItem" TargetType="MenuItem">
-            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-            <Setter Property="MinHeight" Value="34"/>
-            <Setter Property="Padding" Value="10,0"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="MenuItem">
-                        <Border x:Name="ItemFrame" CornerRadius="6" BorderThickness="1" BorderBrush="Transparent" Background="Transparent">
-                            <Grid>
-                                <Border x:Name="Highlight" CornerRadius="5" Background="{TemplateBinding Foreground}"
-                                        Opacity="0" IsHitTestVisible="False"/>
-                                <DockPanel Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
-                                    <ContentPresenter DockPanel.Dock="Left" ContentSource="Icon" Width="14" Height="14" Margin="0,0,8,0"/>
-                                    <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
-                                </DockPanel>
-                            </Grid>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Highlight" Property="Opacity" Value="0.1"/></Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="ItemFrame" Property="BorderBrush" Value="{Binding DataContext.BarSpeedInk, RelativeSource={RelativeSource TemplatedParent}}"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ItemFrame" Property="Opacity" Value="0.5"/></Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
         <Style x:Key="CardTitle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -365,22 +318,6 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <Border x:Name="MetricsBand" Width="{Binding OverlayWidth, FallbackValue=448}" Height="36" HorizontalAlignment="Left" Background="Transparent" Padding="1"
                 TextOptions.TextRenderingMode="Grayscale" TextOptions.TextFormattingMode="Display">
-            <Border.ContextMenu>
-                <ContextMenu Style="{StaticResource CardMenu}">
-                    <MenuItem Header="{Binding Words[Recenter]}" Style="{StaticResource CardMenuItem}">
-                        <MenuItem.Icon>
-                            <Path Data="M 5,1 H 1 V 5 M 9,1 H 13 V 5 M 1,9 V 13 H 5 M 9,13 H 13 V 9 M 7,5 V 9 M 5,7 H 9"
-                                  Stroke="{Binding BarGripInk}" StrokeThickness="1.35" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="Uniform"/>
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem Header="{Binding Words[Quit]}" Style="{StaticResource CardMenuItem}">
-                        <MenuItem.Icon>
-                            <Path Data="M 7,1 H 2 V 13 H 7 M 6,7 H 13 M 10,4 L 13,7 L 10,10"
-                                  Stroke="{Binding BarGripInk}" StrokeThickness="1.35" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="Uniform"/>
-                        </MenuItem.Icon>
-                    </MenuItem>
-                </ContextMenu>
-            </Border.ContextMenu>
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="62"/><ColumnDefinition Width="74"/><ColumnDefinition Width="60"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <Thumb x:Name="MoveBar" Focusable="True" Cursor="SizeAll" AutomationProperties.Name="{Binding Words[Move]}"
