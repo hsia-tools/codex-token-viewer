@@ -2,7 +2,7 @@
 
 [English](README.md) · [下载 Windows x64 便携版](https://github.com/hsia-tools/codex-token-viewer/releases)
 
-Codex Token Viewer 是一个独立的 Windows 桌面用量工具。它在 Codex 窗口顶部显示透明统计条，自动跟随当前对话。切换到其他应用或最小化 Codex 时，统计条会隐藏。
+Codex Token Viewer 是一款 Codex 用量统计工具。悬浮条在窗口顶部显示上下文占用、Token 明细、缓存命中率和输出速度，并随当前对话自动更新。Codex 返回额度数据时，你还能看到 5 小时和周额度的剩余比例及重置倒计时。
 
 ## 安装与运行
 
@@ -16,7 +16,7 @@ Codex Token Viewer 是一个独立的 Windows 桌面用量工具。它在 Codex 
 
 首次运行时，程序会给当前用户添加 Windows 启动快捷方式。以后每次登录 Windows，后台监听会自动启动。右键托盘图标可切换「登录 Windows 时启动」，有勾表示启动快捷方式已存在。关闭后会记住设置。
 
-Codex 切到前台时，悬浮条会自动出现。从 Codex 打开 Windows 托盘时，悬浮条会保持可见。关闭最后一个 Codex 窗口时，悬浮条和额度连接都会关闭，托盘图标仍可使用，后台监听会等待下次打开 Codex。
+Codex 切到前台时，悬浮条会自动出现。切换到其他应用或最小化 Codex 时，悬浮条会隐藏。从 Codex 打开 Windows 托盘时，悬浮条会保持可见。关闭最后一个 Codex 窗口时，悬浮条和额度连接都会关闭，托盘图标仍可使用，后台监听会等待下次打开 Codex。
 
 ### 升级、停用和移除
 

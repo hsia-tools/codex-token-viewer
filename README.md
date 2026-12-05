@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Windows x64 downloads](https://github.com/hsia-tools/codex-token-viewer/releases)
 
-An independent Windows desktop companion that puts a small, transparent usage bar at the top of the Codex window. It follows the active conversation and hides when you switch away or minimize Codex.
+Codex Token Viewer is a usage tracker for Codex. The bar at the top of the Codex window follows the active conversation and shows context usage, token breakdowns, cache hit rate, and output speed. When Codex provides quota data, the bar also shows remaining 5-hour and weekly allowances and their reset countdowns.
 
 ## Install and run
 
@@ -16,7 +16,7 @@ Requires Windows x64, .NET Framework 4.8 or newer, and the Codex desktop app. Ru
 
 On first run, the viewer adds its shortcut to the current user's Windows Startup folder. At future Windows sign-ins, the watcher starts automatically. Right-click the tray icon and toggle **Start at Windows sign-in**. The checkmark indicates an existing startup shortcut. The viewer remembers when you turn it off.
 
-The bar appears when Codex comes to the foreground and stays visible when you open the Windows notification area from Codex. Closing the last Codex window closes the bar and its quota connection. The tray icon stays available while the watcher waits for Codex to open again.
+The bar appears when Codex comes to the foreground and stays visible when you open the Windows notification area from Codex. It hides when you switch to another app or minimize Codex. Closing the last Codex window closes the bar and its quota connection. The tray icon stays available while the watcher waits for Codex to open again.
 
 ### Update, disable startup, or remove
 
