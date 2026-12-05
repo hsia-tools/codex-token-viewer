@@ -1,12 +1,12 @@
 # Codex Token Viewer
 
-[简体中文](README.zh-CN.md) · [Windows x64 downloads](https://github.com/GavinHsia/codex-token-viewer/releases)
+[简体中文](README.zh-CN.md) · [Windows x64 downloads](../../releases)
 
 An independent Windows desktop companion that puts a small, transparent usage bar at the top of the Codex window. It follows the active conversation and hides when you switch away or minimize Codex.
 
 ## Quick start
 
-1. Download the Windows x64 ZIP from [Releases](https://github.com/GavinHsia/codex-token-viewer/releases) and extract it to a folder.
+1. Download the Windows x64 ZIP from the repository's [GitHub Releases](../../releases) and extract it to a folder.
 2. Run `CodexTokenViewer.exe` and bring the Codex desktop window to the foreground.
 3. Hover over a metric for its breakdown. Click the weekly quota metric to open the details panel. Click it again or press `Esc` to close the panel.
 

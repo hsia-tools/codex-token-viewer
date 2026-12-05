@@ -1,12 +1,12 @@
 # Codex Token Viewer
 
-[English](README.md) · [下载 Windows x64 便携版](https://github.com/GavinHsia/codex-token-viewer/releases)
+[English](README.md) · [下载 Windows x64 便携版](../../releases)
 
 Codex Token Viewer 是一个独立的 Windows 桌面用量工具。它在 Codex 窗口顶部显示透明统计条，自动跟随当前对话。切换到其他应用或最小化 Codex 时，统计条会隐藏。
 
 ## 快速上手
 
-1. 在 [Releases](https://github.com/GavinHsia/codex-token-viewer/releases) 下载 Windows x64 ZIP，完整解压到一个文件夹。
+1. 在仓库的 [GitHub Releases](../../releases) 下载 Windows x64 ZIP，完整解压到一个文件夹。
 2. 双击 `CodexTokenViewer.exe`，再把 Codex 桌面窗口切到前台。
 3. 悬停查看各项明细。点击周额度打开详情，再点一次或按 `Esc` 收起。
 
