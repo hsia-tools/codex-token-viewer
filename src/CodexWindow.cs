@@ -20,8 +20,10 @@ internal sealed class CodexWindow
     private const int ToolWindow = 0x00000080;
     private const int AppWindow = 0x00040000;
     private const int NoActivate = 0x08000000;
+    private const int ExtendedFrameBounds = 9;
     private const int Cloaked = 14;
     private const uint KeepSizeOrderAndFocus = 0x0001 | 0x0004 | 0x0010 | 0x0200;
+    private static readonly int RectSize = Marshal.SizeOf(typeof(Rect));
     private readonly Window overlay;
     private readonly FrameworkElement band;
     private readonly FrameworkElement details;
@@ -33,7 +35,6 @@ internal sealed class CodexWindow
     private IntPtr lastForeground;
     private IntPtr target;
     private ForegroundRole foregroundRole;
-    private bool followingCodex;
     private bool overlayHadFocus;
     private bool dragging;
     private Point offset;
@@ -130,7 +131,6 @@ internal sealed class CodexWindow
         {
             lastForeground = foreground;
             foregroundRole = ReadForegroundRole(foreground);
-            followingCodex = ContinuesFollowing(foregroundRole, followingCodex);
         }
         if (foregroundRole == ForegroundRole.Codex)
         {
@@ -139,8 +139,8 @@ internal sealed class CodexWindow
         }
         overlayHadFocus = overlay.IsVisible && foregroundRole == ForegroundRole.Viewer;
 
-        if (!followingCodex || !IsPresent(target) ||
-            (foregroundRole != ForegroundRole.Codex && !IsFrontmostApplication(target, ownPid)) || !Anchor())
+        // Focus selects the target. Its position in the Z order controls visibility.
+        if (!IsPresent(target) || !IsFrontmostApplication(target, ownPid) || !Anchor())
         {
             if (overlay.IsVisible) { collapse(); overlay.Hide(); }
             return;
@@ -152,29 +152,16 @@ internal sealed class CodexWindow
         }
     }
 
-    internal static bool ContinuesFollowing(ForegroundRole role, bool following)
-    {
-        return role == ForegroundRole.Codex || (role != ForegroundRole.Other && following);
-    }
-
     private ForegroundRole ReadForegroundRole(IntPtr hwnd)
     {
-        // The foreground can briefly be empty while Windows hands focus to a popup.
-        if (hwnd == IntPtr.Zero || !IsWindowVisible(hwnd)) return ForegroundRole.ShellPopup;
         if (ProcessId(hwnd) == ownPid) return ForegroundRole.Viewer;
-        var role = ReadAppWindowRole(hwnd);
-        // Some shell-hosted popups have a generic foreground class. Check the actual flyout as well.
-        if (role == ForegroundRole.Other && !IsApplicationStyle(GetWindowLong(hwnd, ExtendedStyle)) &&
-            (IsPresent(FindWindow("TopLevelWindowForOverflowXamlIsland", null)) ||
-             IsPresent(FindWindow("NotifyIconOverflowWindow", null))))
-            return ForegroundRole.ShellPopup;
-        return role;
+        return ReadAppWindowRole(hwnd);
     }
 
     internal static bool IsFrontmostApplication(IntPtr target, uint viewerPid)
     {
         Rect targetBounds;
-        if (!GetWindowRect(target, out targetBounds)) return false;
+        if (!GetVisibleBounds(target, out targetBounds)) return false;
         // Walk the Z order. Other monitors and shell or tool windows do not cover this application.
         IntPtr hwnd = GetTopWindow(IntPtr.Zero);
         for (var remaining = 512; hwnd != IntPtr.Zero && remaining > 0; remaining--, hwnd = GetWindow(hwnd, NextWindow))
@@ -183,12 +170,20 @@ internal sealed class CodexWindow
             if (ProcessId(hwnd) == viewerPid || !IsPresent(hwnd) || GetWindow(hwnd, OwnerWindow) != IntPtr.Zero ||
                 !IsApplicationStyle(GetWindowLong(hwnd, ExtendedStyle))) continue;
             Rect bounds;
-            if (!GetWindowRect(hwnd, out bounds) || !targetBounds.Intersects(bounds)) continue;
+            if (!GetVisibleBounds(hwnd, out bounds) || !targetBounds.Intersects(bounds)) continue;
             string windowClass = WindowClass(hwnd);
             if (!IsDesktopSurface(windowClass) && ReadAppWindowRole(hwnd, windowClass) != ForegroundRole.ShellPopup)
                 return false;
         }
         return false;
+    }
+
+    private static bool GetVisibleBounds(IntPtr hwnd, out Rect bounds)
+    {
+        // Invisible resize borders can overlap across adjacent monitors.
+        if (DwmGetWindowAttribute(hwnd, ExtendedFrameBounds, out bounds, RectSize) == 0 && bounds.HasArea)
+            return true;
+        return GetWindowRect(hwnd, out bounds) && bounds.HasArea;
     }
 
     private static bool IsPresent(IntPtr hwnd)
@@ -299,6 +294,7 @@ internal sealed class CodexWindow
     private struct Rect
     {
         public int Left, Top, Right, Bottom;
+        public bool HasArea { get { return Left < Right && Top < Bottom; } }
         public bool Intersects(Rect other)
         {
             return Left < other.Right && Right > other.Left && Top < other.Bottom && Bottom > other.Top;
@@ -310,7 +306,6 @@ internal sealed class CodexWindow
     private delegate bool EnumWindowsCallback(IntPtr hwnd, IntPtr state);
 
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsCallback callback, IntPtr state);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string className, string title);
     [DllImport("user32.dll")] private static extern IntPtr GetTopWindow(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hwnd, uint command);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(IntPtr hwnd, int index);
@@ -326,4 +321,5 @@ internal sealed class CodexWindow
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out Rect value, int size);
 }

@@ -36,7 +36,7 @@ Requires Windows x64, .NET Framework 4.8 or newer, and the Codex desktop app. Ru
 
 On first run, the viewer adds its shortcut to the current user's Windows Startup folder. At future Windows sign-ins, the watcher starts automatically. Right-click the tray icon and toggle **Start at Windows sign-in**. The checkmark indicates an existing startup shortcut. The viewer remembers when you turn it off.
 
-The bar appears when Codex comes to the foreground and stays visible when you open the Windows notification area from Codex. It hides when you switch to another app or minimize Codex. Closing the last Codex window closes the bar and its quota connection. The tray icon stays available while the watcher waits for Codex to open again.
+The bar appears when Codex comes to the foreground. It stays visible when you click an app on another monitor or open the Windows notification area, as long as the Codex window stays visible and unobstructed by other app windows. The bar hides when Codex is covered or minimized. Closing the last Codex window closes the bar and its quota connection. The tray icon stays available while the watcher waits for Codex to open again.
 
 ### Update, disable startup, or remove
 
