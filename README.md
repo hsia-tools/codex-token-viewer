@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Windows x64 downloads](https://github.com/hsia-tools/codex-token-viewer/releases)
 
-Codex Token Viewer is a usage tracker for Codex. The bar at the top of the Codex window follows the active conversation and shows context usage, token breakdowns, cache hit rate, and output speed. When Codex provides quota data, the bar also shows remaining 5-hour and weekly allowances and their reset countdowns.
+Codex Token Viewer is a lightweight usage overlay for Codex on Windows. A soft, low-glare pill bar at the top of the Codex window follows the active conversation and displays 5-hour and weekly quota rings, context usage, total tokens, cache hit rate, and output speed. Click to expand a tabbed panel for the current session, usage history, and per-turn breakdowns.
 
 ## Preview
 
@@ -10,25 +10,25 @@ Codex Token Viewer is a usage tracker for Codex. The bar at the top of the Codex
 
 | Light | Dark |
 | :---: | :---: |
-| <a href="assets/previews/usage-bar-light-en.png"><img src="assets/previews/usage-bar-light-en.png" width="420" alt="Light usage bar showing quota, available resets, context usage, total tokens, cache hit rate, and output speed"></a> | <a href="assets/previews/usage-bar-en.png"><img src="assets/previews/usage-bar-en.png" width="420" alt="Dark usage bar showing the same sample metrics"></a> |
+| <a href="assets/previews/usage-bar-light-en.png"><img src="assets/previews/usage-bar-light-en.png" width="420" alt="Light pill usage bar showing 5h and weekly quota rings, available resets, horizontal context gauge, total tokens, cache hit rate, and output speed"></a> | <a href="assets/previews/usage-bar-en.png"><img src="assets/previews/usage-bar-en.png" width="420" alt="Dark pill usage bar showing the same sample metrics"></a> |
 
 **Current session**
 
 | Light | Dark |
 | :---: | :---: |
-| <a href="assets/previews/detail-panel-light-en.png"><img src="assets/previews/detail-panel-light-en.png" width="420" alt="Light current session panel with context usage, quota countdowns, and token breakdown"></a> | <a href="assets/previews/detail-panel-en.png"><img src="assets/previews/detail-panel-en.png" width="420" alt="Dark current session panel with context usage, quota countdowns, and token breakdown"></a> |
+| <a href="assets/previews/detail-panel-light-en.png"><img src="assets/previews/detail-panel-light-en.png" width="420" alt="Light current session panel with segmented tabs, context card, side-by-side quota cards, token composition bar, and hierarchical breakdown"></a> | <a href="assets/previews/detail-panel-en.png"><img src="assets/previews/detail-panel-en.png" width="420" alt="Dark current session panel with segmented tabs, context card, side-by-side quota cards, token composition bar, and hierarchical breakdown"></a> |
 
 **Turn details and individual requests**
 
 | Light | Dark |
 | :---: | :---: |
-| <a href="assets/previews/turn-details-light-en.png"><img src="assets/previews/turn-details-light-en.png" width="420" alt="Light turn details with three model requests and two observed quota changes"></a> | <a href="assets/previews/turn-details-en.png"><img src="assets/previews/turn-details-en.png" width="420" alt="Dark turn details with three model requests and two observed quota changes"></a> |
+| <a href="assets/previews/turn-details-light-en.png"><img src="assets/previews/turn-details-light-en.png" width="420" alt="Light turn details with status badges, structured metric tiles, two observed quota changes, and three individual model requests"></a> | <a href="assets/previews/turn-details-en.png"><img src="assets/previews/turn-details-en.png" width="420" alt="Dark turn details with status badges, structured metric tiles, two observed quota changes, and three individual model requests"></a> |
 
 **Usage history**
 
 | Light | Dark |
 | :---: | :---: |
-| <a href="assets/previews/usage-history-light-en.png"><img src="assets/previews/usage-history-light-en.png" width="420" alt="Light usage history with a seven-day token chart and breakdown by model"></a> | <a href="assets/previews/usage-history-en.png"><img src="assets/previews/usage-history-en.png" width="420" alt="Dark usage history with a seven-day token chart and breakdown by model"></a> |
+| <a href="assets/previews/usage-history-light-en.png"><img src="assets/previews/usage-history-light-en.png" width="420" alt="Light usage history with segmented range controls, seven-day trend chart with date ticks, and model share bars"></a> | <a href="assets/previews/usage-history-en.png"><img src="assets/previews/usage-history-en.png" width="420" alt="Dark usage history with segmented range controls, seven-day trend chart with date ticks, and model share bars"></a> |
 
 <details>
 <summary>Context compaction and quota reading tooltips</summary>
@@ -46,7 +46,7 @@ Requires Windows x64, .NET Framework 4.8 or newer, and the Codex desktop app. Ru
 
 1. Download the Windows x64 portable ZIP from the release assets and extract all files into a folder you plan to keep.
 2. Double-click `CodexTokenViewer.exe`. Look for the mint gauge icon in the Windows notification area or under **Show hidden icons**. The viewer waits for Codex to open and come to the foreground.
-3. Hover over a metric for its breakdown. Click either quota metric to open the details panel, or click **Total tokens** to go straight to turn details. Click the active metric again or press `Esc` to close the panel.
+3. Hover over any metric for its breakdown. Click the quota group to open the details panel, or click **Tokens** to jump straight to turn details. Click the active group again or press `Esc` to close the panel.
 
 ### Startup and Codex windows
 
@@ -71,13 +71,14 @@ The bar appears when Codex comes to the foreground. It stays visible when you cl
 | Cache hit rate | Cached input tokens divided by total input tokens |
 | Output speed | The most recent usable estimate in tokens per second |
 
-The bar, tooltips, and details follow the Codex theme and interface language. The tray menu starts with the Windows theme and display language, then uses the Codex settings once available. While Codex is closed, it retains the last settings read during this run. With Windows high contrast enabled, the tray menu uses the system styling. Supported languages are English and Simplified Chinese. Other languages fall back to English.
+The floating pill bar, tooltips, and tabbed detail panel use a warm Calm Surface palette (stone dark and warm paper light) that automatically follows the Codex theme and interface language. The tray menu starts with the Windows theme and display language, then follows Codex once available. While Codex is closed, it retains the last settings read during this run. With Windows high contrast enabled, the tray menu uses the system styling. Supported languages are English and Simplified Chinese. Other languages fall back to English.
 
-## Turn details, usage history, and context compactions
+## Current session, turn details, usage history, and context compactions
 
-- **Turn details.** Click **Total tokens** to see the current session's turns. The latest turn opens by default and shows its model, elapsed time, and token breakdown. Expand **Individual requests** to inspect calls when the local log records them. Each quota window shows the observed change in remaining quota when its before and after readings share a reset cycle. The viewer saves successful 5-hour and weekly readings locally to fill gaps in session logs, including after a restart. Hover over a quota change to see the local time and source of each reading.
-- **Usage history.** Click either quota metric and select **Usage history**. Choose today, the last 7 days, or the last 30 days to see total tokens, daily activity, and token totals and cache hit rates by model. Select a bar to read that day's exact total.
-- **Context compactions.** Hover over the **Context** metric or move keyboard focus to it to see the time of up to five compactions saved in the local session log.
+- **Current session.** Click the quota group in the bar to view the active model, reasoning effort, and output speed; a context card with remaining tokens and compaction count; side-by-side 5-hour and weekly quota cards with countdowns; and a 3-segment token composition bar above a hierarchical token table.
+- **Turn details.** Click **Tokens** in the bar to inspect the current session's turns. The latest turn opens by default with status badges (`In progress` / `Interrupted`), a 3×2 metric grid, and structured **Individual requests** when recorded locally. Each quota window shows the observed change in remaining quota when before and after readings share a reset cycle; local backup snapshots fill session-log gaps even after a restart. Hover over a quota change card to inspect reading times and sources.
+- **Usage history.** Open the details panel and switch to **Usage history**. Toggle **Today**, **Last 7 days**, or **Last 30 days** to view total tokens, weighted cache hit rate, a daily trend chart with date ticks (click any bar for that day's exact total), and per-model usage with proportional share bars and cache hit badges.
+- **Context compactions.** Hover over the **Context** bar metric (or focus it with the keyboard) to view up to five recent compaction timestamps from the local session log. Compaction count also appears directly on the current session context card.
 
 Usage history groups desktop, CLI, and archived sessions from the same local Codex data directory by Windows local date. Coverage depends on which usage records are available locally. The bar shows account quotas from Codex.
 

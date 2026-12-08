@@ -81,7 +81,7 @@ internal sealed class ViewerTray : IDisposable
             menu.Region = null;
             return;
         }
-        using (var outline = TrayMenuRenderer.Rounded(new Rectangle(0, 0, menu.Width, menu.Height), 9 * menu.DeviceDpi / 96f))
+        using (var outline = TrayMenuRenderer.Rounded(new Rectangle(0, 0, menu.Width, menu.Height), 11 * menu.DeviceDpi / 96f))
             menu.Region = new Region(outline);
     }
 

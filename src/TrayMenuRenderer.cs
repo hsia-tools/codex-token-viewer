@@ -6,18 +6,18 @@ internal enum TrayMenuAction { Recenter, Startup, Quit }
 
 internal sealed class TrayMenuRenderer : Forms.ToolStripRenderer
 {
-    private readonly Color surface, border, text, icon, hover, focus, enabledFill, check;
+    private readonly Color surface, border, text, icon, hover, enabledFill, check;
 
     public TrayMenuRenderer(bool light)
     {
-        surface = Ink(light ? "#F8FAFC" : "#151F2F");
-        border = Ink(light ? "#CDD6E1" : "#2D4057");
-        text = Ink(light ? "#263344" : "#F0F6FF");
-        icon = Ink(light ? "#4C5E70" : "#C1CEDD");
-        hover = Ink(light ? "#E7F1F8" : "#23384E");
-        focus = Ink(light ? "#155B76" : "#76C9FF");
-        enabledFill = Ink(light ? "#057A60" : "#71E0BC");
-        check = Ink(light ? "#FFFFFF" : "#132A26");
+        // Calm Surface (Plan C) palette — Warm Stone Dark / Warm Paper Light
+        surface = Ink(light ? "#FCFBF9" : "#201F1D");
+        border = Ink(light ? "#DFDBD2" : "#363430");
+        text = Ink(light ? "#23211E" : "#F2EFEA");
+        icon = Ink(light ? "#5E5952" : "#A9A49D");
+        hover = Ink(light ? "#EFECE5" : "#2E2C29");
+        enabledFill = Ink(light ? "#13785E" : "#82D6B5");
+        check = Ink(light ? "#FFFFFF" : "#182620");
     }
 
     protected override void OnRenderToolStripBackground(Forms.ToolStripRenderEventArgs e)
@@ -29,7 +29,7 @@ internal sealed class TrayMenuRenderer : Forms.ToolStripRenderer
     {
         float scale = e.ToolStrip.DeviceDpi / 96f;
         var bounds = new RectangleF(.5f, .5f, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
-        using (var outline = Rounded(bounds, 9 * scale))
+        using (var outline = Rounded(bounds, 11 * scale))
         using (var pen = new Pen(border))
         {
             var smoothing = e.Graphics.SmoothingMode;
@@ -47,13 +47,11 @@ internal sealed class TrayMenuRenderer : Forms.ToolStripRenderer
         graphics.SmoothingMode = SmoothingMode.AntiAlias;
         if (e.Item.Selected || e.Item.Pressed)
         {
-            var row = new RectangleF(3 * scale, 1, e.Item.Width - 6 * scale, e.Item.Height - 2);
-            using (var outline = Rounded(row, 6 * scale))
+            var row = new RectangleF(4 * scale, 1.5f * scale, e.Item.Width - 8 * scale, e.Item.Height - 3 * scale);
+            using (var outline = Rounded(row, 7 * scale))
             using (var brush = new SolidBrush(hover))
-            using (var pen = new Pen(focus))
             {
                 graphics.FillPath(brush, outline);
-                graphics.DrawPath(pen, outline);
             }
         }
         var item = e.Item as Forms.ToolStripMenuItem;

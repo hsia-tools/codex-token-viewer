@@ -222,7 +222,7 @@ internal sealed class CodexWindow
             layout.RowDefinitions[1 - bandRow].Height = new GridLength(1, GridUnitType.Star);
             Grid.SetRow(band, bandRow);
             Grid.SetRow(details, 1 - bandRow);
-            details.Margin = placement.DetailsAbove ? new Thickness(0, 0, 0, 6) : new Thickness(0, 6, 0, 0);
+            details.Margin = new Thickness(0);
         }
 
         int left = origin.X + (int)Math.Round(placement.Left * scale);

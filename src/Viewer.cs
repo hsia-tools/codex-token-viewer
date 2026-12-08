@@ -101,14 +101,51 @@ internal sealed class OverlayLifecycle
 internal sealed class Viewer : INotifyPropertyChanged
 {
     private const string WindowsThemeKey = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
-    private static readonly SolidColorBrush LightGripInk = Ink(76, 94, 112);
-    private static readonly SolidColorBrush DarkGripInk = Ink(193, 206, 221);
-    private static readonly SolidColorBrush LightTokenInk = Ink(38, 51, 68);
-    private static readonly SolidColorBrush DarkTokenInk = Ink(232, 239, 247);
-    private static readonly Color LightCacheTint = Color.FromRgb(9, 105, 93);
-    private static readonly Color DarkCacheTint = Color.FromRgb(112, 228, 211);
-    private static readonly SolidColorBrush LightSpeedInk = Ink(21, 87, 114);
-    private static readonly SolidColorBrush DarkSpeedInk = Ink(179, 223, 246);
+    // Calm Surface (Plan C) — Dark (Warm Stone) & Light (Warm Paper) palettes
+    private static readonly SolidColorBrush DarkPanelSurface = Ink(32, 31, 29);         // #201F1D
+    private static readonly SolidColorBrush LightPanelSurface = Ink(252, 251, 249);     // #FCFBF9
+    private static readonly SolidColorBrush DarkHudSurface = Ink(242, 34, 32, 30);      // #F222201E
+    private static readonly SolidColorBrush LightHudSurface = Ink(245, 252, 251, 249);  // #F5FCFBF9
+    private static readonly SolidColorBrush DarkCardSurface = Ink(41, 39, 37);          // #292725
+    private static readonly SolidColorBrush LightCardSurface = Ink(243, 241, 236);      // #F3F1EC
+    private static readonly SolidColorBrush DarkSubtleSurface = Ink(36, 34, 32);        // #242220
+    private static readonly SolidColorBrush LightSubtleSurface = Ink(247, 245, 241);    // #F7F5F1
+    private static readonly SolidColorBrush DarkSegTrackSurface = Ink(24, 23, 21);      // #181715
+    private static readonly SolidColorBrush LightSegTrackSurface = Ink(234, 231, 224);  // #EAE7E0
+    private static readonly SolidColorBrush DarkSegActiveSurface = Ink(48, 46, 43);     // #302E2B
+    private static readonly SolidColorBrush LightSegActiveSurface = Ink(255, 255, 255); // #FFFFFF
+    private static readonly SolidColorBrush DarkHoverSurface = Ink(24, 255, 248, 240);  // subtle warm hover
+    private static readonly SolidColorBrush LightHoverSurface = Ink(16, 40, 35, 30);    // subtle warm hover
+    private static readonly SolidColorBrush DarkActivePillSurface = Ink(36, 130, 214, 181);
+    private static readonly SolidColorBrush LightActivePillSurface = Ink(26, 19, 120, 94);
+    private static readonly SolidColorBrush DarkOuterBorder = Ink(54, 52, 48);          // #363430
+    private static readonly SolidColorBrush LightOuterBorder = Ink(223, 219, 210);      // #DFDBD2
+    private static readonly SolidColorBrush DarkSubtleBorder = Ink(46, 44, 40);         // #2E2C28
+    private static readonly SolidColorBrush LightSubtleBorder = Ink(236, 232, 224);     // #ECE8E0
+    private static readonly SolidColorBrush DarkTrackSurface = Ink(58, 56, 52);         // #3A3834
+    private static readonly SolidColorBrush LightTrackSurface = Ink(226, 223, 215);     // #E2DFD7
+    private static readonly SolidColorBrush LightGripInk = Ink(94, 89, 82);             // #5E5952
+    private static readonly SolidColorBrush DarkGripInk = Ink(169, 164, 157);           // #A9A49D
+    private static readonly SolidColorBrush LightMutedInk = Ink(132, 126, 117);         // #847E75
+    private static readonly SolidColorBrush DarkMutedInk = Ink(126, 121, 114);          // #7E7972
+    private static readonly SolidColorBrush LightTokenInk = Ink(35, 33, 30);            // #23211E
+    private static readonly SolidColorBrush DarkTokenInk = Ink(242, 239, 234);          // #F2EFEA
+    private static readonly SolidColorBrush LightAccentInk = Ink(19, 120, 94);          // #13785E
+    private static readonly SolidColorBrush DarkAccentInk = Ink(130, 214, 181);         // #82D6B5
+    private static readonly SolidColorBrush LightAccentSoft = Ink(26, 19, 120, 94);
+    private static readonly SolidColorBrush DarkAccentSoft = Ink(36, 130, 214, 181);
+    private static readonly Color LightCacheTint = Color.FromRgb(26, 119, 110);         // #1A776E
+    private static readonly Color DarkCacheTint = Color.FromRgb(124, 207, 197);         // #7CCFC5
+    private static readonly SolidColorBrush LightSpeedInk = Ink(34, 102, 141);          // #22668D
+    private static readonly SolidColorBrush DarkSpeedInk = Ink(142, 199, 232);          // #8EC7E8
+    private static readonly SolidColorBrush LightInfoSoft = Ink(26, 34, 102, 141);
+    private static readonly SolidColorBrush DarkInfoSoft = Ink(36, 142, 199, 232);
+    private static readonly SolidColorBrush LightWarnInk = Ink(168, 93, 21);            // #A85D15
+    private static readonly SolidColorBrush DarkWarnInk = Ink(232, 186, 109);           // #E8BA6D
+    private static readonly SolidColorBrush LightWarnSoft = Ink(28, 168, 93, 21);
+    private static readonly SolidColorBrush DarkWarnSoft = Ink(38, 232, 186, 109);
+    private static readonly SolidColorBrush LightDangerInk = Ink(178, 58, 75);          // #B23A4B
+    private static readonly SolidColorBrush DarkDangerInk = Ink(232, 130, 143);         // #E8828F
     private readonly CodexWindow placement;
     private readonly ToggleButton summary;
     private readonly ToggleButton tokenMetric;
@@ -167,8 +204,8 @@ internal sealed class Viewer : INotifyPropertyChanged
         Words = UiStrings.FromLocale(null);
         History = new HistoryPanel(Words, lifetime.Token);
         Turns = new TurnPanel(Words, quotaHistory);
-        FiveHourQuota = new QuotaDisplay(this, () => quota.FiveHour, "FiveHourLeft", "FiveHourQuotaLeft");
-        WeeklyQuota = new QuotaDisplay(this, () => quota.Weekly, "WeekLeft", "WeeklyQuotaLeft");
+        FiveHourQuota = new QuotaDisplay(this, () => quota.FiveHour, "FiveHourLeft", "FiveHourQuotaLeft", "FiveHourShortTitle");
+        WeeklyQuota = new QuotaDisplay(this, () => quota.Weekly, "WeekLeft", "WeeklyQuotaLeft", "WeeklyShortTitle");
         Tokens = TokenRows(null);
         summary = (ToggleButton)window.FindName("Summary");
         tokenMetric = (ToggleButton)window.FindName("TokenMetric");
@@ -191,6 +228,7 @@ internal sealed class Viewer : INotifyPropertyChanged
             {
                 Turns.Close();
                 if (detailTabs.SelectedItem == historyTab) History.Refresh();
+                else ReadCompactions();
             }
         };
         ((RadioButton)window.FindName("HistoryToday")).Checked += delegate { History.SetRange(1); };
@@ -249,6 +287,16 @@ internal sealed class Viewer : INotifyPropertyChanged
                 at => at.ToLocalTime().ToString("g", Words.Culture)));
         }
     }
+    public bool HasCompactions { get { return compactionStatus == null && compactionTimes.Length > 0; } }
+    public bool ShowCompactionText { get { return !HasCompactions; } }
+    public string CompactionCountBadge { get { return HasCompactions ? Words.Format("CompactionCount", compactionTimes.Length) : ""; } }
+    public string[] CompactionTimeList
+    {
+        get
+        {
+            return Array.ConvertAll(compactionTimes, at => at.ToLocalTime().ToString("MM/dd HH:mm", Words.Culture));
+        }
+    }
     public XmlLanguage DisplayLanguage { get { return XmlLanguage.GetLanguage(Words.Culture.Name); } }
     public string Status { get { return Words[statusKey]; } }
     public string QuotaStatus
@@ -264,7 +312,36 @@ internal sealed class Viewer : INotifyPropertyChanged
     public QuotaDisplay WeeklyQuota { get; private set; }
     public bool HasResetCredits { get { return quota.AvailableResets.HasValue; } }
     public bool HasAvailableResetCredits { get { return quota.AvailableResets > 0; } }
-    public double OverlayWidth { get { return HasResetCredits ? 512 : 448; } }
+    public double OverlayWidth { get { return HasResetCredits ? 556 : 496; } }
+    public double ShadowOpacity { get { return lightTheme ? 0.11 : 0.34; } }
+    public Brush SurfacePanel { get { return lightTheme ? LightPanelSurface : DarkPanelSurface; } }
+    public Brush SurfaceHud { get { return lightTheme ? LightHudSurface : DarkHudSurface; } }
+    public Brush SurfaceCard { get { return lightTheme ? LightCardSurface : DarkCardSurface; } }
+    public Brush SurfaceSubtle { get { return lightTheme ? LightSubtleSurface : DarkSubtleSurface; } }
+    public Brush SurfaceSegTrack { get { return lightTheme ? LightSegTrackSurface : DarkSegTrackSurface; } }
+    public Brush SurfaceSegActive { get { return lightTheme ? LightSegActiveSurface : DarkSegActiveSurface; } }
+    public Brush SurfaceHover { get { return lightTheme ? LightHoverSurface : DarkHoverSurface; } }
+    public Brush SurfaceActivePill { get { return lightTheme ? LightActivePillSurface : DarkActivePillSurface; } }
+    public Brush BorderOuter { get { return lightTheme ? LightOuterBorder : DarkOuterBorder; } }
+    public Brush BorderSubtle { get { return lightTheme ? LightSubtleBorder : DarkSubtleBorder; } }
+    public Brush TrackBrush { get { return lightTheme ? LightTrackSurface : DarkTrackSurface; } }
+    public Brush MutedInk { get { return lightTheme ? LightMutedInk : DarkMutedInk; } }
+    public Brush AccentInk { get { return lightTheme ? LightAccentInk : DarkAccentInk; } }
+    public Brush AccentSoftBg { get { return lightTheme ? LightAccentSoft : DarkAccentSoft; } }
+    public Brush InfoSoftBg { get { return lightTheme ? LightInfoSoft : DarkInfoSoft; } }
+    public Brush WarnInk { get { return lightTheme ? LightWarnInk : DarkWarnInk; } }
+    public Brush WarnSoftBg { get { return lightTheme ? LightWarnSoft : DarkWarnSoft; } }
+    public Brush DangerInk { get { return lightTheme ? LightDangerInk : DarkDangerInk; } }
+    public Brush StatusDotBrush
+    {
+        get
+        {
+            if (statusKey == "MissingCli" || statusKey == "SpecifiedCliMissing" || statusKey == "Reconnecting") return DangerInk;
+            if (quotaStale || statusKey == "Connecting" || statusKey == "LoadingSession" ||
+                statusKey == "SessionRetry" || statusKey == "UsageRetry") return WarnInk;
+            return AccentInk;
+        }
+    }
     public string ResetCreditCount { get { return Format(quota.AvailableResets); } }
     public Brush ResetCreditAccent { get { return HasAvailableResetCredits ? BarSpeedInk : BarGripInk; } }
     public string ResetCreditExpiry
@@ -288,11 +365,33 @@ internal sealed class Viewer : INotifyPropertyChanged
             return effort == null ? "" : Words.Format("ReasoningEffort", Words.EffortLabel(effort));
         }
     }
+    public bool HasEffort { get { return Effort.Length > 0; } }
+    public bool HasSpeed { get { return speed != null; } }
     public string ContextUsed { get { return Format(usage == null ? null : usage.Last.Total); } }
     public string ContextCapacity { get { return Format(usage == null ? null : usage.Window); } }
     public string ContextLabel { get { return HasContext ? ContextUsed + " / " + ContextCapacity + " tokens" : Words["WaitingForContext"]; } }
+    public string ContextRemainingLabel
+    {
+        get
+        {
+            if (!HasContext) return "";
+            long left = Math.Max(0, usage.Window.Value - usage.Last.Total.Value);
+            return Words.Format("ContextRemaining", CompactTokens(left));
+        }
+    }
     public string ContextPercent { get { return HasContext ? ContextBar.ToString("0.0", Words.Culture) + "%" : "—"; } }
     public double ContextBar { get { return HasContext ? Math.Min(100, 100.0 * usage.Last.Total.Value / usage.Window.Value) : 0; } }
+    public bool HasTokenComposition { get { return usage != null && usage.Total.Total.GetValueOrDefault() > 0; } }
+    public GridLength CachedShare { get { return CompositionStar(usage == null ? 0 : usage.Total.Cached.GetValueOrDefault()); } }
+    public GridLength UncachedShare { get { return CompositionStar(usage == null ? 0 : usage.Total.NewInput.GetValueOrDefault()); } }
+    public GridLength OutputShare { get { return CompositionStar(usage == null ? 0 : usage.Total.Output.GetValueOrDefault()); } }
+    public string HitRateSummary { get { return Words.Format("HitRateShort", CacheHitPercent); } }
+    private GridLength CompositionStar(long part)
+    {
+        if (!HasTokenComposition || part <= 0) return new GridLength(0, GridUnitType.Pixel);
+        long sum = Math.Max(1, usage.Total.Cached.GetValueOrDefault() + usage.Total.NewInput.GetValueOrDefault() + usage.Total.Output.GetValueOrDefault());
+        return new GridLength(Math.Max(0.02, (double)part / sum), GridUnitType.Star);
+    }
     public Geometry ContextArc { get { return Ring(ContextBar); } }
     public Brush BarContextAccent { get { return HasContext ? UsageAccent(ContextBar, lightTheme) : BarGripInk; } }
     public Brush BarGripInk { get { return lightTheme ? LightGripInk : DarkGripInk; } }
@@ -668,7 +767,14 @@ internal sealed class Viewer : INotifyPropertyChanged
             if (compactionRead == request)
             {
                 compactionRead = null;
-                if (!closing) Changed("CompactionDetails");
+                if (!closing)
+                {
+                    Changed("CompactionDetails");
+                    Changed("HasCompactions");
+                    Changed("ShowCompactionText");
+                    Changed("CompactionCountBadge");
+                    Changed("CompactionTimeList");
+                }
             }
             request.Dispose();
         }
@@ -689,6 +795,7 @@ internal sealed class Viewer : INotifyPropertyChanged
         }
         details.Visibility = Visibility.Visible;
         detailTabs.SelectedItem = tab;
+        if (tab == detailTabs.Items[0]) ReadCompactions();
         SyncDetailButtons();
     }
 
@@ -752,9 +859,9 @@ internal sealed class Viewer : INotifyPropertyChanged
 
     internal static SolidColorBrush UsageAccent(double pressure, bool lightBackground)
     {
-        Color green = lightBackground ? Color.FromRgb(19, 112, 77) : Color.FromRgb(111, 223, 169);
-        Color amber = lightBackground ? Color.FromRgb(144, 76, 17) : Color.FromRgb(255, 201, 99);
-        Color red = lightBackground ? Color.FromRgb(176, 50, 75) : Color.FromRgb(255, 109, 129);
+        Color green = lightBackground ? Color.FromRgb(19, 120, 94) : Color.FromRgb(130, 214, 181);
+        Color amber = lightBackground ? Color.FromRgb(168, 93, 21) : Color.FromRgb(232, 186, 109);
+        Color red = lightBackground ? Color.FromRgb(178, 58, 75) : Color.FromRgb(232, 130, 143);
         Color start = pressure <= 75 ? green : amber;
         Color end = pressure <= 75 ? amber : red;
         double blend = Math.Max(0, Math.Min(1, pressure <= 75 ? (pressure - 45) / 30 : (pressure - 75) / 25));
@@ -776,19 +883,26 @@ internal sealed class Viewer : INotifyPropertyChanged
         return brush;
     }
 
+    private static SolidColorBrush Ink(byte alpha, byte red, byte green, byte blue)
+    {
+        var brush = new SolidColorBrush(Color.FromArgb(alpha, red, green, blue));
+        brush.Freeze();
+        return brush;
+    }
+
     private List<TokenRow> TokenRows(UsageSnapshot usage)
     {
         var last = usage == null ? new TokenCount() : usage.Last;
         var total = usage == null ? new TokenCount() : usage.Total;
         return new List<TokenRow> {
-            new TokenRow(Words["Input"], Format(last.Input), Format(total.Input)),
-            new TokenRow(Words["CachedInput"], Format(last.Cached), Format(total.Cached)),
-            new TokenRow(Words["CacheHitRate"], FormatCacheRate(last), FormatCacheRate(total)),
-            new TokenRow(Words["UncachedInput"], Format(last.NewInput), Format(total.NewInput)),
-            new TokenRow(Words["CacheWrites"], Format(last.CacheWrite), Format(total.CacheWrite)),
-            new TokenRow(Words["Output"], Format(last.Output), Format(total.Output)),
-            new TokenRow(Words["Reasoning"], Format(last.Reasoning), Format(total.Reasoning)),
-            new TokenRow(Words["Total"], Format(last.Total), Format(total.Total))
+            new TokenRow(Words["Input"], Format(last.Input), Format(total.Input), false, false, false, false),
+            new TokenRow("↳ " + Words["CachedInput"], Format(last.Cached), Format(total.Cached), true, false, true, false),
+            new TokenRow("↳ " + Words["CacheHitRateShort"], FormatCacheRate(last), FormatCacheRate(total), true, false, true, false),
+            new TokenRow("↳ " + Words["UncachedInput"], Format(last.NewInput), Format(total.NewInput), true, false, false, false),
+            new TokenRow("↳ " + Words["CacheWrites"], Format(last.CacheWrite), Format(total.CacheWrite), true, false, false, false),
+            new TokenRow(Words["Output"], Format(last.Output), Format(total.Output), false, false, false, true),
+            new TokenRow("↳ " + Words["Reasoning"], Format(last.Reasoning), Format(total.Reasoning), true, false, false, false),
+            new TokenRow(Words["Total"], Format(last.Total), Format(total.Total), false, true, false, true)
         };
     }
 
@@ -798,21 +912,32 @@ internal sealed class Viewer : INotifyPropertyChanged
         private readonly Func<QuotaWindow> readWindow;
         private readonly string captionKey;
         private readonly string titleKey;
+        private readonly string shortTitleKey;
 
-        public QuotaDisplay(Viewer owner, Func<QuotaWindow> readWindow, string captionKey, string titleKey)
+        public QuotaDisplay(Viewer owner, Func<QuotaWindow> readWindow, string captionKey, string titleKey, string shortTitleKey)
         {
             this.owner = owner;
             this.readWindow = readWindow;
             this.captionKey = captionKey;
             this.titleKey = titleKey;
+            this.shortTitleKey = shortTitleKey;
         }
 
         public UiStrings Words { get { return owner.Words; } }
         public XmlLanguage DisplayLanguage { get { return owner.DisplayLanguage; } }
         public bool IsLightTheme { get { return owner.IsLightTheme; } }
+        public double ShadowOpacity { get { return owner.ShadowOpacity; } }
+        public Brush SurfacePanel { get { return owner.SurfacePanel; } }
+        public Brush SurfaceCard { get { return owner.SurfaceCard; } }
+        public Brush BorderOuter { get { return owner.BorderOuter; } }
+        public Brush BorderSubtle { get { return owner.BorderSubtle; } }
+        public Brush TrackBrush { get { return owner.TrackBrush; } }
+        public Brush BarTokenInk { get { return owner.BarTokenInk; } }
         public Brush BarGripInk { get { return owner.BarGripInk; } }
+        public Brush MutedInk { get { return owner.MutedInk; } }
         public string Caption { get { return Words[captionKey]; } }
         public string Title { get { return Words[titleKey]; } }
+        public string ShortTitle { get { return Words[shortTitleKey]; } }
         public double Remaining { get { var window = readWindow(); return window == null ? 0 : window.Remaining; } }
         public Geometry Arc { get { return Ring(Remaining); } }
         public Brush Accent { get { return readWindow() == null ? BarGripInk : UsageAccent(100 - Remaining, IsLightTheme); } }
@@ -827,6 +952,16 @@ internal sealed class Viewer : INotifyPropertyChanged
                 var window = readWindow();
                 return window == null || !window.ResetsAt.HasValue
                     ? Words["ResetUnknown"] : window.ResetsAt.Value.ToLocalTime().ToString("MM-dd HH:mm:ss 'UTC'zzz", Words.Culture);
+            }
+        }
+
+        public string ShortResetAt
+        {
+            get
+            {
+                var window = readWindow();
+                return window == null || !window.ResetsAt.HasValue
+                    ? "—" : window.ResetsAt.Value.ToLocalTime().ToString("MM-dd HH:mm", Words.Culture);
             }
         }
 
@@ -865,5 +1000,19 @@ internal sealed class TokenRow
     public string Label { get; private set; }
     public string Last { get; private set; }
     public string Total { get; private set; }
-    public TokenRow(string label, string last, string total) { Label = label; Last = last; Total = total; }
+    public bool IsSubRow { get; private set; }
+    public bool IsTotal { get; private set; }
+    public bool IsCacheHighlight { get; private set; }
+    public bool HasTopRule { get; private set; }
+
+    public TokenRow(string label, string last, string total, bool isSubRow, bool isTotal, bool isCacheHighlight, bool hasTopRule)
+    {
+        Label = label;
+        Last = last;
+        Total = total;
+        IsSubRow = isSubRow;
+        IsTotal = isTotal;
+        IsCacheHighlight = isCacheHighlight;
+        HasTopRule = hasTopRule;
+    }
 }

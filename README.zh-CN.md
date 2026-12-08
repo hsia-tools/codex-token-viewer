@@ -2,7 +2,7 @@
 
 [English](README.md) · [下载 Windows x64 便携版](https://github.com/hsia-tools/codex-token-viewer/releases)
 
-Codex Token Viewer 是一款 Codex 用量统计工具。悬浮条在窗口顶部显示上下文占用、Token 明细、缓存命中率和输出速度，并随当前对话自动更新。Codex 返回额度数据时，你还能看到 5 小时和周额度的剩余比例及重置倒计时。
+Codex Token Viewer 是一款面向 Windows 的 Codex 轻量级用量悬浮监控工具。窗口顶部的微透胶囊条会随当前对话自动更新，直观展示 5 小时和周额度剩余环、上下文占用、累计 Token、缓存命中率与输出速度；点击即可展开三标签详情面板，查看当前会话明细、用量历史趋势和逐轮请求记录。
 
 ## 效果预览
 
@@ -10,25 +10,25 @@ Codex Token Viewer 是一款 Codex 用量统计工具。悬浮条在窗口顶部
 
 | 浅色主题 | 深色主题 |
 | :---: | :---: |
-| <a href="assets/previews/usage-bar-light-zh-CN.png"><img src="assets/previews/usage-bar-light-zh-CN.png" width="420" alt="浅色悬浮条显示额度、可用重置次数、上下文占用、累计 Token、缓存命中率和输出速度"></a> | <a href="assets/previews/usage-bar-zh-CN.png"><img src="assets/previews/usage-bar-zh-CN.png" width="420" alt="深色悬浮条显示同一组示例指标"></a> |
+| <a href="assets/previews/usage-bar-light-zh-CN.png"><img src="assets/previews/usage-bar-light-zh-CN.png" width="420" alt="浅色胶囊悬浮条显示 5 小时与周额度剩余环、可重置次数、上下文水平进度条、累计 Token、缓存命中率和输出速度"></a> | <a href="assets/previews/usage-bar-zh-CN.png"><img src="assets/previews/usage-bar-zh-CN.png" width="420" alt="深色胶囊悬浮条显示同一组示例指标"></a> |
 
 **当前会话**
 
 | 浅色主题 | 深色主题 |
 | :---: | :---: |
-| <a href="assets/previews/detail-panel-light-zh-CN.png"><img src="assets/previews/detail-panel-light-zh-CN.png" width="420" alt="浅色当前会话面板显示上下文占用、额度倒计时和 Token 明细"></a> | <a href="assets/previews/detail-panel-zh-CN.png"><img src="assets/previews/detail-panel-zh-CN.png" width="420" alt="深色当前会话面板显示上下文占用、额度倒计时和 Token 明细"></a> |
+| <a href="assets/previews/detail-panel-light-zh-CN.png"><img src="assets/previews/detail-panel-light-zh-CN.png" width="420" alt="浅色当前会话面板显示分段导航、上下文卡片、并排额度双卡、Token 构成占比条和分层明细表"></a> | <a href="assets/previews/detail-panel-zh-CN.png"><img src="assets/previews/detail-panel-zh-CN.png" width="420" alt="深色当前会话面板显示分段导航、上下文卡片、并排额度双卡、Token 构成占比条和分层明细表"></a> |
 
 **逐轮明细与单次请求**
 
 | 浅色主题 | 深色主题 |
 | :---: | :---: |
-| <a href="assets/previews/turn-details-light-zh-CN.png"><img src="assets/previews/turn-details-light-zh-CN.png" width="420" alt="浅色逐轮明细显示三次模型请求与两个额度窗口的观察变化"></a> | <a href="assets/previews/turn-details-zh-CN.png"><img src="assets/previews/turn-details-zh-CN.png" width="420" alt="深色逐轮明细显示三次模型请求与两个额度窗口的观察变化"></a> |
+| <a href="assets/previews/turn-details-light-zh-CN.png"><img src="assets/previews/turn-details-light-zh-CN.png" width="420" alt="浅色逐轮明细显示状态徽章、3×2 指标格、两个额度窗口的观察变化和三次结构化单次请求"></a> | <a href="assets/previews/turn-details-zh-CN.png"><img src="assets/previews/turn-details-zh-CN.png" width="420" alt="深色逐轮明细显示状态徽章、3×2 指标格、两个额度窗口的观察变化和三次结构化单次请求"></a> |
 
 **用量历史**
 
 | 浅色主题 | 深色主题 |
 | :---: | :---: |
-| <a href="assets/previews/usage-history-light-zh-CN.png"><img src="assets/previews/usage-history-light-zh-CN.png" width="420" alt="浅色用量历史显示七天 Token 趋势和分模型用量"></a> | <a href="assets/previews/usage-history-zh-CN.png"><img src="assets/previews/usage-history-zh-CN.png" width="420" alt="深色用量历史显示七天 Token 趋势和分模型用量"></a> |
+| <a href="assets/previews/usage-history-light-zh-CN.png"><img src="assets/previews/usage-history-light-zh-CN.png" width="420" alt="浅色用量历史显示分段范围切换、带日期刻度的七天趋势图和带占比条的分模型统计"></a> | <a href="assets/previews/usage-history-zh-CN.png"><img src="assets/previews/usage-history-zh-CN.png" width="420" alt="深色用量历史显示分段范围切换、带日期刻度的七天趋势图和带占比条的分模型统计"></a> |
 
 <details>
 <summary>上下文压缩与额度读数的悬停提示</summary>
@@ -46,7 +46,7 @@ Codex Token Viewer 是一款 Codex 用量统计工具。悬浮条在窗口顶部
 
 1. 从 Release 的附件中下载 Windows x64 便携 ZIP，完整解压到一个会长期保留的文件夹。
 2. 双击 `CodexTokenViewer.exe`。在 Windows 右下角通知区域或「显示隐藏图标」中可找到薄荷绿仪表图标。程序会等待 Codex 打开并切到前台。
-3. 悬停查看各项明细。点击任一个额度图标打开详情，或点击「累计 Token」直接进入逐轮明细。再次点击已选指标或按 `Esc` 收起。
+3. 悬停查看各项明细。点击左侧额度区打开详情，或点击「累计」直接进入逐轮明细。再次点击已选区域或按 `Esc` 收起。
 
 ### 登录启动与 Codex 窗口
 
@@ -71,13 +71,14 @@ Codex 切到前台时，悬浮条会自动出现。之后点击另一块屏幕�
 | 缓存命中率 | 缓存命中的输入 Token 除以总输入 Token |
 | 输出速度 | 当前会话最近一次可用的 `tok/s` 估算值 |
 
-悬浮条、悬停卡片和详情跟随 Codex 的主题和界面语言。托盘菜单初始采用 Windows 的主题和显示语言，读取到 Codex 设置后自动跟随。关闭 Codex 后，托盘沿用本次运行中最近读取的设置。Windows 启用高对比度时，托盘菜单使用系统样式。支持简体中文和英文，其他语言暂用英文。
+悬浮胶囊条、悬停卡片和三标签详情面板采用低干扰的「极简微透（Calm Surface）」暖岩灰 / 米白纸感配色，自动跟随 Codex 的深浅主题和界面语言。托盘菜单初始采用 Windows 的主题和显示语言，读取到 Codex 设置后自动跟随；关闭 Codex 后沿用本次运行中最近读取的设置。Windows 启用高对比度时，托盘菜单使用系统样式。支持简体中文和英文，其他语言暂用英文。
 
-## 逐轮明细、用量历史和上下文压缩
+## 当前会话、逐轮明细、用量历史与上下文压缩
 
-- **逐轮明细。** 点击悬浮条的「累计 Token」，查看当前会话的轮次。默认展开最新一轮，显示模型、整轮耗时和 Token 明细。有逐请求记录时，可以展开「单次请求」查看每次模型调用。5 小时和周额度各自取得同一重置周期的前后读数时，会显示剩余额度的「观察变化」。会话日志缺少读数时，可用悬浮条在轮次开始前或结束后成功取得的同窗口读数补齐。这些备用快照保存在本机，重启后仍可使用。悬停在额度变化卡片上，可分别查看前后读数的本机时间和来源。
-- **用量历史。** 点击悬浮条上的任一个额度图标，再选「用量历史」。可切换今天、近 7 天、近 30 天，查看累计 Token、按日趋势，以及各模型的 Token 和缓存命中率。选择图中的柱子可查看对应日期的精确用量。
-- **上下文压缩。** 将鼠标悬停在悬浮条的「上下文」指标上，或用键盘将焦点移到该指标，即可查看本地日志记录的最近 5 次压缩时间。
+- **当前会话。** 点击悬浮条左侧额度区可查看当前模型、推理强度与输出速度徽章；带剩余容量和压缩次数的上下文卡片；并排展示的 5 小时与周额度双卡及倒计时；以及带 3 色构成占比条的分层 Token 明细表。
+- **逐轮明细。** 点击悬浮条的「累计」查看当前会话的各轮记录。默认展开最新一轮，带语义状态徽章（`进行中` / `已中断`）、3×2 指标网格与结构化「单次请求」列表。5 小时和周额度各自取得同一重置周期的前后读数时，会显示剩余额度的「观察变化」；会话日志缺少读数时可用本地备用快照补齐（重启后仍有效）。悬停在额度变化卡片上可查看前后读数的时间和来源。
+- **用量历史。** 打开详情面板并切换到「用量历史」，可分段切换今天、近 7 天、近 30 天，查看累计 Token、加权缓存命中率、带日期刻度的每日趋势柱状图（点击柱子可查看对应日期的精确用量），以及带占比进度条和缓存徽章的分模型分布。
+- **上下文压缩。** 悬停在悬浮条的「上下文」指标上（或用键盘聚焦），即可查看本地日志记录的最近 5 次压缩时间胶囊；当前会话的上下文卡片也会直接显示压缩次数。
 
 用量历史按 Windows 本机时区，汇总同一 Codex 数据目录下的桌面端、CLI 及已归档会话。结果取决于本机留存的用量记录，账号额度仍以悬浮条显示的服务端数据为准。
 

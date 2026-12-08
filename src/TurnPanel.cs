@@ -167,6 +167,12 @@ internal sealed class TurnRow : INotifyPropertyChanged
     public event PropertyChangedEventHandler PropertyChanged;
     public string Id { get { return data.Id; } }
     public string Title { get { return words.Format("TurnTitle", data.Number, data.At.ToLocalTime().ToString("g", words.Culture)); } }
+    public string ShortTitle { get { return words.Format("TurnShortTitle", data.Number); } }
+    public string TimeText { get { return data.At.ToLocalTime().ToString("HH:mm", words.Culture); } }
+    public bool IsRunning { get { return !data.Interrupted && latest && data.Running; } }
+    public bool IsInterrupted { get { return data.Interrupted; } }
+    public string StatusBadge { get { return IsInterrupted ? words["TurnInterrupted"] : IsRunning ? words["TurnRunning"] : ""; } }
+    public bool HasStatusBadge { get { return StatusBadge.Length > 0; } }
     public string Model { get; private set; }
     public string Summary { get; private set; }
     public string Effort { get { return data.Effort == null ? "" : words.Format("ReasoningEffort", words.EffortLabel(data.Effort)); } }
@@ -213,15 +219,16 @@ internal sealed class TurnRow : INotifyPropertyChanged
         latest = isLatest;
         var models = turn.Requests.Select(request => request.Model).Where(model => model != null).Distinct().ToArray();
         Model = models.Length > 0 ? string.Join(" / ", models) : turn.Model ?? words["ModelUnknown"];
-        var status = turn.Interrupted ? words["TurnInterrupted"] : latest && turn.Running ? words["TurnRunning"] : "";
         var duration = turn.Duration.HasValue ? words.Format("TurnDuration", turn.Duration.Value.TotalSeconds) : "";
         var requests = HasRequests ? words.Format("TurnRequestCount", turn.Requests.Length) : "";
-        Summary = string.Join(" · ", new[] { requests, duration, status }.Where(part => part.Length > 0));
+        Summary = string.Join(" · ", new[] { requests, duration }.Where(part => part.Length > 0));
         Requests = turn.Requests.Select((request, i) => new TurnRequestRow(
             words.Format("TurnRequestTitle", i + 1, request.At.ToLocalTime().ToString("HH:mm:ss", words.Culture)),
             request.Model ?? turn.Model ?? words["ModelUnknown"],
             words.Format("TurnRequestTokens", Format(request.Tokens.Input), Format(request.Tokens.Output),
                 Format(request.Tokens.Cached), FormatRate(request.Tokens)),
+            words.Format("TurnRequestIo", Format(request.Tokens.Input), Format(request.Tokens.Output)),
+            words.Format("TurnRequestCache", FormatRate(request.Tokens)),
             Speed(request.Timing == null ? (double?)null : request.Timing.Rate))).ToArray();
         UpdateQuota(history);
         Changed(null);
@@ -243,9 +250,10 @@ internal sealed class TurnRow : INotifyPropertyChanged
         if (change == null) return null;
         double before = Math.Round(change.Before.Remaining, 2);
         double after = Math.Round(change.After.Remaining, 2);
+        double diff = Math.Round(after - before, 2);
         string range = before.ToString("0.##", words.Culture) + "% → " + after.ToString("0.##", words.Culture) + "%";
-        string delta = Math.Round(after - before, 2).ToString("+0.##;−0.##;0", words.Culture);
-        return new TurnQuotaRow(words[label], range, words.Format("TurnQuotaPoints", delta),
+        string delta = diff.ToString("+0.##;−0.##;0", words.Culture);
+        return new TurnQuotaRow(words[label], range, words.Format("TurnQuotaPoints", delta), diff < 0, diff > 0,
             QuotaReading("TurnQuotaBefore", change.Before), QuotaReading("TurnQuotaAfter", change.After));
     }
 
@@ -275,15 +283,19 @@ internal sealed class TurnQuotaRow
     public string Label { get; private set; }
     public string Range { get; private set; }
     public string Delta { get; private set; }
+    public bool IsNegative { get; private set; }
+    public bool IsPositive { get; private set; }
     public string BeforeReading { get; private set; }
     public string AfterReading { get; private set; }
     public string ReadingDetails { get { return BeforeReading + Environment.NewLine + AfterReading; } }
 
-    public TurnQuotaRow(string label, string range, string delta, string beforeReading, string afterReading)
+    public TurnQuotaRow(string label, string range, string delta, bool isNegative, bool isPositive, string beforeReading, string afterReading)
     {
         Label = label;
         Range = range;
         Delta = delta;
+        IsNegative = isNegative;
+        IsPositive = isPositive;
         BeforeReading = beforeReading;
         AfterReading = afterReading;
     }
@@ -294,14 +306,18 @@ internal sealed class TurnRequestRow
     public string Title { get; private set; }
     public string Model { get; private set; }
     public string Counts { get; private set; }
+    public string IoSummary { get; private set; }
+    public string CacheSummary { get; private set; }
     public string Speed { get; private set; }
     public bool HasSpeed { get { return Speed != "—"; } }
 
-    public TurnRequestRow(string title, string model, string counts, string speed)
+    public TurnRequestRow(string title, string model, string counts, string ioSummary, string cacheSummary, string speed)
     {
         Title = title;
         Model = model;
         Counts = counts;
+        IoSummary = ioSummary;
+        CacheSummary = cacheSummary;
         Speed = speed;
     }
 }
