@@ -10,8 +10,7 @@ $description = 'Follow Codex desktop startup and shutdown'
 if (Test-Path -LiteralPath $linkPath) {
     $existing = $shell.CreateShortcut($linkPath)
     if ($existing.TargetPath -ne $viewer) {
-        $knownShortcut = $existing.Description -in @($description, 'Show the Codex Token Viewer bar when Codex is in the foreground') -and
-            [IO.Path]::GetFileName($existing.TargetPath) -eq 'CodexTokenViewer.exe'
+        $knownShortcut = $existing.Description -in @($description, 'Show the Codex Token Viewer bar when Codex is in the foreground')
         if ($Disable -or -not $knownShortcut) { throw 'The existing startup shortcut belongs to a different installation.' }
     }
 }

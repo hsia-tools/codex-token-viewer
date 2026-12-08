@@ -6,12 +6,14 @@ internal sealed class FileTail
 {
     private readonly string path;
     private readonly int limit;
+    private readonly bool fromStart;
     private long offset;
 
-    public FileTail(string path, int limit = 4 * 1024 * 1024)
+    public FileTail(string path, int limit = 4 * 1024 * 1024, bool fromStart = false)
     {
         this.path = path;
         this.limit = limit;
+        this.fromStart = fromStart;
     }
 
     public void Read(Action<string> onLine, Action onTruncate = null)
@@ -23,6 +25,11 @@ internal sealed class FileTail
             {
                 offset = 0;
                 if (onTruncate != null) onTruncate();
+            }
+            if (fromStart)
+            {
+                if (offset < end) ReadForward(file, end, onLine);
+                return;
             }
             long start = Math.Max(offset, end - limit);
             if (start == end) return;
@@ -49,6 +56,40 @@ internal sealed class FileTail
                 while ((line = reader.ReadLine()) != null) onLine(line);
             }
             offset = start + last + 1;
+        }
+    }
+
+    private void ReadForward(FileStream file, long end, Action<string> onLine)
+    {
+        file.Position = offset;
+        var buffer = new byte[64 * 1024];
+        bool oversized = false;
+        using (var line = new MemoryStream())
+        {
+            while (file.Position < end)
+            {
+                long block = file.Position;
+                int count = file.Read(buffer, 0, (int)Math.Min(buffer.Length, end - block));
+                if (count == 0) break;
+                int start = 0;
+                while (start < count)
+                {
+                    int newline = Array.IndexOf(buffer, (byte)'\n', start, count - start);
+                    int length = (newline < 0 ? count : newline) - start;
+                    oversized |= line.Length + length > limit;
+                    if (!oversized) line.Write(buffer, start, length);
+                    if (newline < 0) break;
+                    if (!oversized)
+                    {
+                        var text = Encoding.UTF8.GetString(line.GetBuffer(), 0, (int)line.Length);
+                        onLine(text.TrimEnd('\r'));
+                    }
+                    offset = block + newline + 1;
+                    start = newline + 1;
+                    line.SetLength(0);
+                    oversized = false;
+                }
+            }
         }
     }
 }

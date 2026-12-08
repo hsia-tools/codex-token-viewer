@@ -125,6 +125,26 @@ internal sealed class TokenCount
             Reasoning = fields.Integer("reasoning_output_tokens"), Total = fields.Integer("total_tokens")
         };
     }
+
+    public TokenCount Plus(TokenCount other)
+    {
+        return new TokenCount {
+            Input = Input + other.Input, Cached = Cached + other.Cached, CacheWrite = CacheWrite + other.CacheWrite,
+            Output = Output + other.Output, Reasoning = Reasoning + other.Reasoning, Total = Total + other.Total
+        };
+    }
+
+    public TokenCount Since(TokenCount previous)
+    {
+        if (previous == null) return this;
+        return new TokenCount {
+            Input = Difference(Input, previous.Input), Cached = Difference(Cached, previous.Cached),
+            CacheWrite = Difference(CacheWrite, previous.CacheWrite), Output = Difference(Output, previous.Output),
+            Reasoning = Difference(Reasoning, previous.Reasoning), Total = Difference(Total, previous.Total)
+        };
+    }
+
+    private static long? Difference(long? value, long? previous) { return value >= previous ? value - previous : null; }
 }
 
 internal sealed class UsageSnapshot
@@ -158,10 +178,7 @@ internal sealed class UsageTail
             !Has(line, "turn_complete") && !Has(line, "turn_aborted") &&
             !(Has(line, "item_completed") && (Has(line, "AgentMessage") || Has(line, "Reasoning") || Has(line, "Plan"))) &&
             !(Has(line, "response_item") && (Has(line, "function_call") || Has(line, "custom_tool_call") || Has(line, "web_search_call")))) return;
-        Json record;
-        try { record = Data.Parse(line.TrimStart('\ufeff')); }
-        catch (ArgumentException) { return; }
-        catch (InvalidOperationException) { return; }
+        var record = Data.TryParse(line);
         var payload = record.Object("payload");
         if (record.Text("type") == "turn_context")
         {

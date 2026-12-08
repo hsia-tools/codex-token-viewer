@@ -31,9 +31,10 @@ internal static class Program
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             var startup = new StartupRegistration();
             var position = new OverlayPosition();
+            var quotaHistory = new AccountQuotaHistory();
             using (var tray = new ViewerTray(startup, app.Shutdown))
             {
-                var lifecycle = new OverlayLifecycle(() => CreateOverlay(Option(args, "--codex"), Option(args, "--thread"), position, tray));
+                var lifecycle = new OverlayLifecycle(() => CreateOverlay(Option(args, "--codex"), Option(args, "--thread"), position, tray, quotaHistory));
                 tray.RecenterRequested += delegate { lifecycle.Recenter(position); };
                 var watcher = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
                 watcher.Tick += delegate { lifecycle.Sync(CodexWindow.HasOpenDesktop()); };
@@ -49,12 +50,13 @@ internal static class Program
         }
     }
 
-    private static Window CreateOverlay(string executable, string threadId, OverlayPosition position, ViewerTray tray)
+    private static Window CreateOverlay(string executable, string threadId, OverlayPosition position, ViewerTray tray,
+        AccountQuotaHistory quotaHistory)
     {
         using (var markup = Assembly.GetExecutingAssembly().GetManifestResourceStream("Viewer.xaml"))
         {
             var window = (Window)XamlReader.Load(markup);
-            var viewer = new Viewer(window, executable, threadId, position);
+            var viewer = new Viewer(window, executable, threadId, position, quotaHistory);
             viewer.DesktopAppearanceRead += tray.SetDesktopAppearance;
             window.DataContext = viewer;
             return window;
@@ -109,9 +111,17 @@ internal sealed class Viewer : INotifyPropertyChanged
     private static readonly SolidColorBrush DarkSpeedInk = Ink(179, 223, 246);
     private readonly CodexWindow placement;
     private readonly ToggleButton summary;
+    private readonly ToggleButton tokenMetric;
     private readonly FrameworkElement details;
+    private readonly TabControl detailTabs;
+    private readonly TabItem historyTab;
+    private readonly TabItem turnsTab;
+    private readonly ScrollViewer turnsScroll;
+    private readonly ToolTip contextTip;
+    private readonly CancellationTokenSource lifetime = new CancellationTokenSource();
     private readonly DispatcherTimer timer;
     private readonly DispatcherTimer focusTimer;
+    private readonly AccountQuotaHistory quotaHistory;
     private readonly DesktopFocus desktopFocus = new DesktopFocus();
     private readonly string executable;
     private readonly string pinnedThreadId;
@@ -131,6 +141,10 @@ internal sealed class Viewer : INotifyPropertyChanged
     private bool readingDesktopSettings;
     private bool closing;
     private bool quotaStale;
+    private CancellationTokenSource compactionRead;
+    private FileInfo compactionFile;
+    private string compactionStatus = "CompactionUnavailable";
+    private DateTimeOffset[] compactionTimes = new DateTimeOffset[0];
     private string codexTheme;
     private bool lightTheme;
     private DateTimeOffset nextConnection;
@@ -145,26 +159,55 @@ internal sealed class Viewer : INotifyPropertyChanged
     public event PropertyChangedEventHandler PropertyChanged;
     public event Action<UiStrings, string> DesktopAppearanceRead;
 
-    public Viewer(Window window, string executable, string threadId, OverlayPosition savedPosition)
+    public Viewer(Window window, string executable, string threadId, OverlayPosition savedPosition, AccountQuotaHistory quotaHistory)
     {
         this.executable = executable;
+        this.quotaHistory = quotaHistory;
         pinnedThreadId = threadId;
         Words = UiStrings.FromLocale(null);
+        History = new HistoryPanel(Words, lifetime.Token);
+        Turns = new TurnPanel(Words, quotaHistory);
         FiveHourQuota = new QuotaDisplay(this, () => quota.FiveHour, "FiveHourLeft", "FiveHourQuotaLeft");
         WeeklyQuota = new QuotaDisplay(this, () => quota.Weekly, "WeekLeft", "WeeklyQuotaLeft");
         Tokens = TokenRows(null);
         summary = (ToggleButton)window.FindName("Summary");
+        tokenMetric = (ToggleButton)window.FindName("TokenMetric");
         details = (FrameworkElement)window.FindName("Details");
-        summary.Checked += delegate { details.Visibility = Visibility.Visible; };
-        summary.Unchecked += delegate { details.Visibility = Visibility.Collapsed; };
+        detailTabs = (TabControl)window.FindName("DetailTabs");
+        historyTab = (TabItem)window.FindName("HistoryTab");
+        turnsTab = (TabItem)window.FindName("TurnsTab");
+        turnsScroll = (ScrollViewer)window.FindName("TurnsScroll");
+        contextTip = (ToolTip)((Border)window.FindName("ContextMetric")).ToolTip;
+        contextTip.Opened += delegate { ReadCompactions(); };
+        detailTabs.SelectionChanged += delegate(object sender, SelectionChangedEventArgs e) {
+            if (e.Source != detailTabs || details.Visibility != Visibility.Visible) return;
+            SyncDetailButtons();
+            if (detailTabs.SelectedItem == turnsTab)
+            {
+                turnsScroll.ScrollToTop();
+                Turns.Open();
+            }
+            else
+            {
+                Turns.Close();
+                if (detailTabs.SelectedItem == historyTab) History.Refresh();
+            }
+        };
+        ((RadioButton)window.FindName("HistoryToday")).Checked += delegate { History.SetRange(1); };
+        ((RadioButton)window.FindName("HistoryWeek")).Checked += delegate { History.SetRange(7); };
+        ((RadioButton)window.FindName("HistoryMonth")).Checked += delegate { History.SetRange(UsageHistory.MaxDays); };
+        summary.Click += delegate { ToggleDetails((TabItem)detailTabs.Items[0]); };
+        tokenMetric.Click += delegate { ToggleDetails(turnsTab); };
+        ((Button)window.FindName("LoadEarlierTurns")).Click += delegate { Turns.ShowMore(); };
         var band = (Border)window.FindName("MetricsBand");
         var handle = (Thumb)window.FindName("MoveBar");
-        placement = new CodexWindow(window, band, details, handle, savedPosition,
-            delegate { summary.IsChecked = false; });
+        placement = new CodexWindow(window, band, details, handle, savedPosition, CloseDetails);
         ((Button)window.FindName("Refresh")).Click += ForceRefresh;
         window.PreviewKeyDown += delegate(object sender, KeyEventArgs key) {
-            if (key.Key != Key.Escape || summary.IsChecked != true) return;
-            summary.IsChecked = false;
+            if (key.Key != Key.Escape || details.Visibility != Visibility.Visible) return;
+            var source = detailTabs.SelectedItem == turnsTab ? tokenMetric : summary;
+            CloseDetails();
+            source.Focus();
             key.Handled = true;
         };
         timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -179,13 +222,33 @@ internal sealed class Viewer : INotifyPropertyChanged
             CheckFocus(null, EventArgs.Empty);
             Tick(null, EventArgs.Empty);
         };
-        window.Closed += delegate { closing = true; timer.Stop(); focusTimer.Stop(); if (client != null) client.Dispose(); };
+        window.Closed += delegate {
+            closing = true;
+            lifetime.Cancel();
+            lifetime.Dispose();
+            Turns.Dispose();
+            if (compactionRead != null) compactionRead.Cancel();
+            timer.Stop();
+            focusTimer.Stop();
+            if (client != null) client.Dispose();
+        };
         placement.Start();
     }
 
     public void Recenter() { placement.ResetPosition(); }
 
     public UiStrings Words { get; private set; }
+    public HistoryPanel History { get; private set; }
+    public TurnPanel Turns { get; private set; }
+    public string CompactionDetails
+    {
+        get
+        {
+            if (compactionStatus != null) return Words[compactionStatus];
+            return string.Join(Environment.NewLine, Array.ConvertAll(compactionTimes,
+                at => at.ToLocalTime().ToString("g", Words.Culture)));
+        }
+    }
     public XmlLanguage DisplayLanguage { get { return XmlLanguage.GetLanguage(Words.Culture.Name); } }
     public string Status { get { return Words[statusKey]; } }
     public string QuotaStatus
@@ -321,6 +384,19 @@ internal sealed class Viewer : INotifyPropertyChanged
 
     private void ForceRefresh(object sender, RoutedEventArgs e)
     {
+        if (detailTabs.SelectedItem == historyTab)
+        {
+            History.Refresh();
+            return;
+        }
+        if (detailTabs.SelectedItem == turnsTab)
+        {
+            Turns.Refresh();
+            nextThreads = DateTimeOffset.MinValue;
+            CheckFocus(null, EventArgs.Empty);
+            Tick(null, EventArgs.Empty);
+            return;
+        }
         nextConnection = nextThreads = nextQuota = nextUsage = nextDesktopSettings = DateTimeOffset.MinValue;
         CheckFocus(null, EventArgs.Empty);
         Tick(null, EventArgs.Empty);
@@ -328,6 +404,7 @@ internal sealed class Viewer : INotifyPropertyChanged
 
     private async void Tick(object sender, EventArgs e)
     {
+        Turns.Refresh();
         if (UpdateBarTheme()) Changed(null);
         else
         {
@@ -443,6 +520,8 @@ internal sealed class Viewer : INotifyPropertyChanged
         if (languageChanged)
         {
             Words = words;
+            History.SetLanguage(words);
+            Turns.SetLanguage(words);
             Tokens = TokenRows(usage);
         }
         var handler = DesktopAppearanceRead;
@@ -473,12 +552,15 @@ internal sealed class Viewer : INotifyPropertyChanged
     private async void RefreshQuota(CodexClient source)
     {
         readingQuota = true;
+        var requestedAt = DateTimeOffset.UtcNow;
         try
         {
             var result = await source.RequestAsync("account/rateLimits/read");
             if (closing || source != client) return;
             quota = AccountQuota.Read(result);
-            quotaReadAt = DateTimeOffset.Now;
+            var readAt = DateTimeOffset.UtcNow;
+            quotaReadAt = readAt.ToLocalTime();
+            quotaHistory.Record(quota, requestedAt, readAt);
             quotaStale = false;
         }
         catch (Exception error)
@@ -522,6 +604,18 @@ internal sealed class Viewer : INotifyPropertyChanged
         thread = selected;
         if (!changed) return;
         tail = selected == null || selected.Rollout == null ? null : new UsageTail(selected.Rollout);
+        Turns.SetThread(selected);
+        if (detailTabs.SelectedItem == turnsTab) turnsScroll.ScrollToTop();
+        if (compactionRead != null) compactionRead.Cancel();
+        compactionRead = null;
+        compactionFile = null;
+        compactionTimes = new DateTimeOffset[0];
+        compactionStatus = "CompactionUnavailable";
+        if (contextTip.IsOpen)
+        {
+            Changed("CompactionDetails");
+            ReadCompactions();
+        }
         usage = null;
         speed = null;
         speedActive = false;
@@ -531,9 +625,86 @@ internal sealed class Viewer : INotifyPropertyChanged
         nextUsage = DateTimeOffset.MinValue;
     }
 
+    private async void ReadCompactions()
+    {
+        if (thread == null || thread.Rollout == null || closing || compactionRead != null) return;
+        var path = thread.Rollout;
+        var previous = compactionFile;
+        var request = new CancellationTokenSource();
+        compactionRead = request;
+        if (previous == null)
+        {
+            compactionStatus = "CompactionLoading";
+            Changed("CompactionDetails");
+        }
+        try
+        {
+            var result = await Task.Run(() => {
+                var file = new FileInfo(File.Exists(path) ? path : path + ".gz");
+                long length = file.Length;
+                if (previous != null && file.FullName == previous.FullName &&
+                    length == previous.Length && file.LastWriteTimeUtc == previous.LastWriteTimeUtc) return null;
+                var log = RolloutUsage.Read(file.FullName, false, request.Token);
+                return Tuple.Create(file, log.RecentCompactions);
+            });
+            if (closing || compactionRead != request || result == null) return;
+            compactionFile = result.Item1;
+            compactionTimes = result.Item2;
+            compactionStatus = compactionTimes.Length == 0 ? "CompactionEmpty" : null;
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception error)
+        {
+            if (!IsRecoverable(error) && !(error is InvalidDataException) && !(error is ArgumentException) &&
+                !(error is NotSupportedException)) throw;
+            if (compactionRead == request)
+            {
+                compactionFile = null;
+                compactionStatus = "CompactionUnavailable";
+            }
+        }
+        finally
+        {
+            if (compactionRead == request)
+            {
+                compactionRead = null;
+                if (!closing) Changed("CompactionDetails");
+            }
+            request.Dispose();
+        }
+    }
+
     private static bool IsRecoverable(Exception e)
     {
         return e is IOException || e is TimeoutException || e is UnauthorizedAccessException || e is InvalidOperationException;
+    }
+
+    private void ToggleDetails(TabItem tab)
+    {
+        if (details.Visibility == Visibility.Visible &&
+            (detailTabs.SelectedItem == tab || (tab != turnsTab && detailTabs.SelectedItem == historyTab)))
+        {
+            CloseDetails();
+            return;
+        }
+        details.Visibility = Visibility.Visible;
+        detailTabs.SelectedItem = tab;
+        SyncDetailButtons();
+    }
+
+    private void CloseDetails()
+    {
+        details.Visibility = Visibility.Collapsed;
+        Turns.Close();
+        detailTabs.SelectedIndex = 0;
+        SyncDetailButtons();
+    }
+
+    private void SyncDetailButtons()
+    {
+        bool open = details.Visibility == Visibility.Visible;
+        tokenMetric.IsChecked = open && detailTabs.SelectedItem == turnsTab;
+        summary.IsChecked = open && detailTabs.SelectedItem != turnsTab;
     }
 
     private void Changed(string name)

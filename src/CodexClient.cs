@@ -15,6 +15,13 @@ internal static class Data
         return new JavaScriptSerializer { MaxJsonLength = 8 * 1024 * 1024 }.DeserializeObject(line) as Json;
     }
 
+    public static Json TryParse(string line)
+    {
+        try { return Parse(line.TrimStart('\ufeff')); }
+        catch (ArgumentException) { return null; }
+        catch (InvalidOperationException) { return null; }
+    }
+
     public static string Encode(object value) { return new JavaScriptSerializer().Serialize(value); }
 
     public static object Get(this Json fields, string key)

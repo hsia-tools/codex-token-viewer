@@ -3,12 +3,16 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security;
+using System.Threading;
 
 internal sealed class StartupRegistration
 {
     private const string ShortcutName = "Codex Token Viewer.lnk";
     private const string Description = "Follow Codex desktop startup and shutdown";
     private const string LegacyDescription = "Show the Codex Token Viewer bar when Codex is in the foreground";
+    private const int SharingViolation = 32;
+    private const int LockViolation = 33;
+    private const int UnableToRemoveReplaced = 1175;
     private readonly string startupDirectory;
     private readonly string stateDirectory;
     private readonly string executable;
@@ -52,7 +56,7 @@ internal sealed class StartupRegistration
             string target = ManagedTarget();
             if (enabled) Register(target);
             RememberInitialization();
-            if (!enabled && target != null) File.Delete(Shortcut);
+            if (!enabled && target != null) RetryBusyShortcut(() => File.Delete(Shortcut));
         });
     }
 
@@ -61,11 +65,10 @@ internal sealed class StartupRegistration
         if (string.IsNullOrWhiteSpace(startupDirectory)) throw new IOException("Windows Startup folder is unavailable.");
         if (!File.Exists(Shortcut)) return null;
         return UseShortcut<string>(Shortcut, link => {
-            string target = link.TargetPath;
             string description = link.Description;
-            if ((description == Description || description == LegacyDescription) &&
-                (SameExecutable(target) || string.Equals(Path.GetFileName(target), "CodexTokenViewer.exe", StringComparison.OrdinalIgnoreCase)))
-                return target;
+            // The app's shortcut description remains stable when a portable EXE is moved or renamed.
+            if (description == Description || description == LegacyDescription)
+                return (string)link.TargetPath ?? string.Empty;
             throw new IOException("The Startup shortcut belongs to another application.");
         });
     }
@@ -87,12 +90,28 @@ internal sealed class StartupRegistration
                 return true;
             });
             if (previousTarget == null) File.Move(stagedShortcut, Shortcut);
-            else File.Replace(stagedShortcut, Shortcut, null);
+            else RetryBusyShortcut(() => File.Replace(stagedShortcut, Shortcut, null));
         }
         finally
         {
             File.Delete(stagedShortcut);
             Directory.Delete(staging);
+        }
+    }
+
+    private static void RetryBusyShortcut(Action update)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            try { update(); return; }
+            catch (IOException error)
+            {
+                int code = error.HResult & 0xffff;
+                // These Windows errors leave the existing shortcut and staged file in place.
+                if (attempt == 4 || (code != SharingViolation && code != LockViolation && code != UnableToRemoveReplaced))
+                    throw;
+                Thread.Sleep(60);
+            }
         }
     }
 

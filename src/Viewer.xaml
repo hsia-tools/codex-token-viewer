@@ -235,6 +235,77 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="DetailTabs" TargetType="TabControl">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                            <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="0,0,0,1">
+                                <TabPanel IsItemsHost="True" Height="40" Margin="0,0,100,0" KeyboardNavigation.TabIndex="0"/>
+                            </Border>
+                            <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" Margin="0,10,0,0"
+                                              ContentSource="SelectedContent" KeyboardNavigation.TabIndex="1"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="DetailTab" TargetType="TabItem">
+            <Setter Property="Padding" Value="11,0"/>
+            <Setter Property="Foreground" Value="{Binding BarGripInk}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="TabSurface" Background="Transparent" BorderThickness="0,0,0,2"
+                                Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TabSurface" Property="BorderBrush" Value="{Binding BarGripInk}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="TabSurface" Property="BorderBrush" Value="{Binding BarSpeedInk}"/>
+                                <Setter Property="Foreground" Value="{Binding BarTokenInk}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="TabSurface" Property="BorderThickness" Value="1,1,1,2"/>
+                                <Setter TargetName="TabSurface" Property="Padding" Value="10,0,10,1"/>
+                                <Setter TargetName="TabSurface" Property="BorderBrush" Value="{Binding BarSpeedInk}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="HistoryRange" TargetType="RadioButton" BasedOn="{StaticResource CardField}">
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="Padding" Value="9,0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="RangeSurface" CornerRadius="5" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="RangeSurface" Property="BorderBrush" Value="{Binding BarGripInk}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="RangeSurface" Property="BorderBrush" Value="{Binding BarSpeedInk}"/>
+                                <Setter Property="Foreground" Value="{Binding BarSpeedInk}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="SummaryAction" TargetType="ToggleButton">
             <Setter Property="Background" Value="#01000000"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
@@ -252,6 +323,66 @@
                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="HitBox" Property="BorderBrush" Value="#889EB5"/></Trigger>
                             <Trigger Property="IsChecked" Value="True"><Setter TargetName="HitBox" Property="BorderBrush" Value="{StaticResource Cyan}"/></Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="HitBox" Property="BorderBrush" Value="{StaticResource Cyan}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="TurnCaption" TargetType="TextBlock" BasedOn="{StaticResource CardLabel}">
+            <Setter Property="Foreground" Value="{Binding DataContext.BarGripInk, RelativeSource={RelativeSource AncestorType=TabControl}}"/>
+            <Style.Triggers>
+                <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="TurnDisclosureButton" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="TurnFocus" Padding="7,4" CornerRadius="5" BorderBrush="Transparent" BorderThickness="1" Background="Transparent">
+                            <DockPanel>
+                                <Path x:Name="TurnChevron" DockPanel.Dock="Left" Data="M 0,0 L 4,4 0,8"
+                                      Width="5" Height="9" Margin="0,0,8,0" VerticalAlignment="Center"
+                                      Stroke="{TemplateBinding Foreground}" StrokeThickness="1.3"/>
+                                <ContentPresenter VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="TurnChevron" Property="Data" Value="M 0,2 L 2.5,5 5,2"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TurnFocus" Property="BorderBrush" Value="{Binding DataContext.BarGripInk, RelativeSource={RelativeSource AncestorType=TabControl}}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="TurnFocus" Property="BorderBrush" Value="{Binding DataContext.BarSpeedInk, RelativeSource={RelativeSource AncestorType=TabControl}}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="TurnDisclosure" TargetType="Expander">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="BorderBrush" Value="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=TabControl}}"/>
+            <Setter Property="Foreground" Value="{Binding DataContext.BarTokenInk, RelativeSource={RelativeSource AncestorType=TabControl}}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Expander">
+                        <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6">
+                            <StackPanel>
+                                <ToggleButton x:Name="HeaderSite" Content="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}"
+                                              AutomationProperties.Name="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}"
+                                              IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                              Style="{StaticResource TurnDisclosureButton}"/>
+                                <ContentPresenter x:Name="TurnContent" ContentSource="Content" Margin="9,3,9,8"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsExpanded" Value="False">
+                                <Setter TargetName="TurnContent" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -384,8 +515,20 @@
                         </Border>
                     </StackPanel>
                 </ToggleButton>
-                <Border x:Name="ContextMetric" Grid.Column="2" Background="#01000000" AutomationProperties.Name="{Binding Words[ContextUsage]}"
+                <Border x:Name="ContextMetric" Grid.Column="2" Background="#01000000" Focusable="True"
+                        AutomationProperties.Name="{Binding Words[ContextUsage]}" ToolTipService.ShowsToolTipOnKeyboardFocus="True"
                         ToolTipService.InitialShowDelay="280" ToolTipService.ShowDuration="120000">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="BorderThickness" Value="1"/>
+                            <Setter Property="CornerRadius" Value="5"/>
+                            <Style.Triggers>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter Property="BorderBrush" Value="{Binding BarSpeedInk}"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
                     <Border.ToolTip>
                         <ToolTip Style="{StaticResource MetricTip}">
                             <ToolTip.Tag>
@@ -403,6 +546,10 @@
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding ContextCapacity}" Style="{StaticResource CardNumber}"/>
                                     <TextBlock Text="{Binding Words[Capacity]}" Style="{StaticResource CardLabel}"/>
                                 </DockPanel>
+                                <Border Height="1" Margin="0,8,0,7"
+                                        Background="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ToolTip}}"/>
+                                <TextBlock Text="{Binding Words[CompactionHistory]}" Style="{StaticResource CardTitle}" Margin="0,0,0,3"/>
+                                <TextBlock Text="{Binding CompactionDetails}" Style="{StaticResource CardLabel}" TextWrapping="Wrap"/>
                             </StackPanel>
                         </ToolTip>
                     </Border.ToolTip>
@@ -417,10 +564,10 @@
                         <TextBlock Text="{Binding Words[Context]}" Style="{StaticResource MetricCaption}"/>
                     </StackPanel>
                 </Border>
-                <Border x:Name="TokenMetric" Grid.Column="3" Background="#01000000" BorderBrush="{StaticResource BarDivider}" BorderThickness="1,0,0,0"
-                        AutomationProperties.Name="{Binding Words[TokenDetails]}"
-                        ToolTipService.InitialShowDelay="280" ToolTipService.ShowDuration="120000">
-                    <Border.ToolTip>
+                <ToggleButton x:Name="TokenMetric" Grid.Column="3" Style="{StaticResource SummaryAction}"
+                              AutomationProperties.Name="{Binding Words[OpenTurnDetails]}"
+                              ToolTipService.InitialShowDelay="280" ToolTipService.ShowDuration="120000">
+                    <ToggleButton.ToolTip>
                         <ToolTip Style="{StaticResource MetricTip}">
                             <ToolTip.Tag>
                                 <DockPanel>
@@ -428,10 +575,13 @@
                                     <TextBlock Text="{Binding Words[TotalTokens]}" Style="{StaticResource CardTitle}"/>
                                 </DockPanel>
                             </ToolTip.Tag>
-                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource TokenBreakdown}" HorizontalContentAlignment="Stretch"
-                                            Tag="{Binding BarGripInk}" BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ToolTip}}"/>
+                            <StackPanel>
+                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource TokenBreakdown}" HorizontalContentAlignment="Stretch"
+                                                Tag="{Binding BarGripInk}" BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ToolTip}}"/>
+                                <TextBlock Text="{Binding Words[OpenTurnDetails]}" Style="{StaticResource CardNote}"/>
+                            </StackPanel>
                         </ToolTip>
-                    </Border.ToolTip>
+                    </ToggleButton.ToolTip>
                     <StackPanel VerticalAlignment="Center">
                         <StackPanel Style="{StaticResource MetricValue}">
                             <Path Data="M 1,11 L 1,8 M 5,11 L 5,5 M 9,11 L 9,2" Stroke="{Binding BarTokenInk}" StrokeThickness="1.8"
@@ -440,7 +590,7 @@
                         </StackPanel>
                         <TextBlock Text="{Binding Words[TotalTokens]}" Style="{StaticResource MetricCaption}"/>
                     </StackPanel>
-                </Border>
+                </ToggleButton>
                 <Border x:Name="CacheMetric" Grid.Column="4" Background="#01000000" BorderBrush="{StaticResource BarDivider}" BorderThickness="1,0,0,0"
                         AutomationProperties.Name="{Binding Words[CacheHitRate]}"
                         ToolTipService.InitialShowDelay="280" ToolTipService.ShowDuration="120000">
@@ -511,56 +661,323 @@
             </Grid>
         </Border>
         <ContentControl x:Name="Details" Grid.Row="1" Visibility="Collapsed" Margin="0,6,0,0" Focusable="False" Style="{StaticResource DetailCard}">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                <ScrollViewer.Resources>
+            <Grid>
+                <Grid.Resources>
                     <Style TargetType="ScrollBar" BasedOn="{StaticResource CardScrollBar}"/>
-                </ScrollViewer.Resources>
-                <StackPanel>
-                    <Border BorderThickness="0,0,0,1" BorderBrush="{Binding BorderBrush, ElementName=Details}" Padding="0,0,0,8" Margin="0,0,0,9">
-                        <DockPanel>
-                            <Button x:Name="Refresh" Content="{Binding Words[Refresh]}" Style="{StaticResource RefreshAction}"
-                                    AutomationProperties.Name="{Binding Words[RefreshData]}" DockPanel.Dock="Right"/>
-                            <TextBlock Text="{Binding Words[UsageDetails]}" Style="{StaticResource CardTitle}"/>
-                        </DockPanel>
-                    </Border>
-                    <DockPanel Margin="0,0,0,12">
-                        <TextBlock Text="{Binding Effort}" Style="{StaticResource CardLabel}" DockPanel.Dock="Right"/>
-                        <TextBlock Text="{Binding Model}" Style="{StaticResource Number}" Foreground="{Binding BarTokenInk}" FontSize="14" TextTrimming="CharacterEllipsis"/>
-                    </DockPanel>
-                    <DockPanel Margin="0,0,0,4">
-                        <TextBlock Text="{Binding ContextPercent}" Style="{StaticResource CardHeadline}" Foreground="{Binding BarContextAccent}" DockPanel.Dock="Right"/>
-                        <TextBlock Text="{Binding Words[ContextUsage]}" Style="{StaticResource CardTitle}"/>
-                    </DockPanel>
-                    <ProgressBar Value="{Binding ContextBar, Mode=OneWay}" Foreground="{Binding BarContextAccent}" Background="{Binding BorderBrush, ElementName=Details}"
-                                 AutomationProperties.Name="{Binding Words[ContextPercent]}"/>
-                    <TextBlock Text="{Binding ContextLabel}" Style="{StaticResource CardLabel}" Margin="0,5,0,11"/>
-                    <ContentControl Content="{Binding FiveHourQuota}" ContentTemplate="{StaticResource QuotaDetails}"
-                                    BorderBrush="{Binding BorderBrush, ElementName=Details}" Margin="0,0,0,11" HorizontalContentAlignment="Stretch"/>
-                    <ContentControl Content="{Binding WeeklyQuota}" ContentTemplate="{StaticResource QuotaDetails}"
-                                    BorderBrush="{Binding BorderBrush, ElementName=Details}" HorizontalContentAlignment="Stretch"/>
-                    <StackPanel x:Name="ResetCreditDetails" Margin="0,11,0,0"
-                                Visibility="{Binding HasResetCredits, Converter={StaticResource BooleanVisibility}}">
-                        <DockPanel>
-                            <TextBlock Text="{Binding ResetCreditCount}" Style="{StaticResource CardHeadline}"
-                                       Foreground="{Binding ResetCreditAccent}" DockPanel.Dock="Right"/>
-                            <TextBlock Text="{Binding Words[ResetCreditCount]}" Style="{StaticResource CardTitle}"/>
-                        </DockPanel>
-                        <DockPanel Margin="0,4,0,0" Visibility="{Binding HasAvailableResetCredits, Converter={StaticResource BooleanVisibility}}">
-                            <TextBlock Text="{Binding ResetCreditExpiry}" Style="{StaticResource CardNumber}" DockPanel.Dock="Right"/>
-                            <TextBlock Text="{Binding Words[ResetCreditExpiry]}" Style="{StaticResource CardLabel}"/>
-                        </DockPanel>
-                    </StackPanel>
-                    <Border Height="1" Background="{Binding BorderBrush, ElementName=Details}" Margin="0,12,0,9"/>
-                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource TokenBreakdown}" HorizontalContentAlignment="Stretch"
-                                    Tag="{Binding BarGripInk}" BorderBrush="{Binding BorderBrush, ElementName=Details}"/>
-                    <Border Height="1" Background="{Binding BorderBrush, ElementName=Details}" Margin="0,9,0,6"/>
-                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Style="{StaticResource CardLabel}" FontSize="11"/>
-                    <DockPanel Margin="0,3,0,0">
-                        <TextBlock Text="{Binding UsageTime}" DockPanel.Dock="Right" Style="{StaticResource CardLabel}" FontSize="11"/>
-                        <TextBlock Text="{Binding QuotaStatus}" TextWrapping="Wrap" Style="{StaticResource CardLabel}" FontSize="11"/>
-                    </DockPanel>
-                </StackPanel>
-            </ScrollViewer>
+                </Grid.Resources>
+                <TabControl x:Name="DetailTabs" Style="{StaticResource DetailTabs}" AutomationProperties.Name="{Binding Words[UsageDetails]}"
+                            BorderBrush="{Binding BorderBrush, ElementName=Details}">
+                    <TabItem Header="{Binding Words[CurrentSession]}" Style="{StaticResource DetailTab}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,12">
+                                    <TextBlock Text="{Binding Effort}" Style="{StaticResource CardLabel}" DockPanel.Dock="Right"/>
+                                    <TextBlock Text="{Binding Model}" Style="{StaticResource Number}" Foreground="{Binding BarTokenInk}" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,4">
+                                    <TextBlock Text="{Binding ContextPercent}" Style="{StaticResource CardHeadline}" Foreground="{Binding BarContextAccent}" DockPanel.Dock="Right"/>
+                                    <TextBlock Text="{Binding Words[ContextUsage]}" Style="{StaticResource CardTitle}"/>
+                                </DockPanel>
+                                <ProgressBar Value="{Binding ContextBar, Mode=OneWay}" Foreground="{Binding BarContextAccent}" Background="{Binding BorderBrush, ElementName=Details}"
+                                             AutomationProperties.Name="{Binding Words[ContextPercent]}"/>
+                                <TextBlock Text="{Binding ContextLabel}" Style="{StaticResource CardLabel}" Margin="0,5,0,11"/>
+                                <ContentControl Content="{Binding FiveHourQuota}" ContentTemplate="{StaticResource QuotaDetails}"
+                                                BorderBrush="{Binding BorderBrush, ElementName=Details}" Margin="0,0,0,11" HorizontalContentAlignment="Stretch"/>
+                                <ContentControl Content="{Binding WeeklyQuota}" ContentTemplate="{StaticResource QuotaDetails}"
+                                                BorderBrush="{Binding BorderBrush, ElementName=Details}" HorizontalContentAlignment="Stretch"/>
+                                <StackPanel x:Name="ResetCreditDetails" Margin="0,11,0,0"
+                                            Visibility="{Binding HasResetCredits, Converter={StaticResource BooleanVisibility}}">
+                                    <DockPanel>
+                                        <TextBlock Text="{Binding ResetCreditCount}" Style="{StaticResource CardHeadline}"
+                                                   Foreground="{Binding ResetCreditAccent}" DockPanel.Dock="Right"/>
+                                        <TextBlock Text="{Binding Words[ResetCreditCount]}" Style="{StaticResource CardTitle}"/>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,4,0,0" Visibility="{Binding HasAvailableResetCredits, Converter={StaticResource BooleanVisibility}}">
+                                        <TextBlock Text="{Binding ResetCreditExpiry}" Style="{StaticResource CardNumber}" DockPanel.Dock="Right"/>
+                                        <TextBlock Text="{Binding Words[ResetCreditExpiry]}" Style="{StaticResource CardLabel}"/>
+                                    </DockPanel>
+                                </StackPanel>
+                                <Border Height="1" Background="{Binding BorderBrush, ElementName=Details}" Margin="0,12,0,9"/>
+                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource TokenBreakdown}" HorizontalContentAlignment="Stretch"
+                                                Tag="{Binding BarGripInk}" BorderBrush="{Binding BorderBrush, ElementName=Details}"/>
+                                <Border Height="1" Background="{Binding BorderBrush, ElementName=Details}" Margin="0,9,0,6"/>
+                                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Style="{StaticResource CardLabel}" FontSize="11"/>
+                                <DockPanel Margin="0,3,0,0">
+                                    <TextBlock Text="{Binding UsageTime}" DockPanel.Dock="Right" Style="{StaticResource CardLabel}" FontSize="11"/>
+                                    <TextBlock Text="{Binding QuotaStatus}" TextWrapping="Wrap" Style="{StaticResource CardLabel}" FontSize="11"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem x:Name="HistoryTab" Header="{Binding Words[UsageHistory]}" Style="{StaticResource DetailTab}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="HistoryToday" GroupName="HistoryRange" Style="{StaticResource HistoryRange}"
+                                                 Content="{Binding Words[Today]}" Margin="0,0,6,0"/>
+                                    <RadioButton x:Name="HistoryWeek" GroupName="HistoryRange" Style="{StaticResource HistoryRange}"
+                                                 Content="{Binding Words[Last7Days]}" IsChecked="True" Margin="0,0,6,0"/>
+                                    <RadioButton x:Name="HistoryMonth" GroupName="HistoryRange" Style="{StaticResource HistoryRange}"
+                                                 Content="{Binding Words[Last30Days]}"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding History.Status}" Style="{StaticResource CardNote}"
+                                           AutomationProperties.LiveSetting="Polite"/>
+                                <StackPanel Visibility="{Binding History.HasData, Converter={StaticResource BooleanVisibility}}">
+                                    <Border Background="{Binding Background, ElementName=Details}" CornerRadius="5"
+                                            BorderThickness="1" BorderBrush="{Binding BorderBrush, ElementName=Details}" Padding="10,6" Margin="0,10,0,10">
+                                        <UniformGrid Columns="2" Rows="1">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Words[TotalTokens]}" Style="{StaticResource CardLabel}"/>
+                                                <TextBlock Text="{Binding History.Tokens}" Style="{StaticResource Number}" FontSize="18"/>
+                                            </StackPanel>
+                                            <StackPanel Margin="10,0,0,0">
+                                                <TextBlock Text="{Binding Words[CacheHitRate]}" Style="{StaticResource CardLabel}"/>
+                                                <TextBlock Text="{Binding History.CacheHit}" Style="{StaticResource Number}" FontSize="18"
+                                                           Foreground="{Binding BarSpeedInk}"/>
+                                            </StackPanel>
+                                        </UniformGrid>
+                                    </Border>
+                                    <StackPanel Visibility="{Binding History.ShowTrend, Converter={StaticResource BooleanVisibility}}" Margin="0,0,0,12">
+                                        <DockPanel Margin="0,0,0,3">
+                                            <TextBlock Text="{Binding SelectedItem.Label, ElementName=HistoryChart}" Style="{StaticResource CardLabel}"
+                                                       DockPanel.Dock="Right" Margin="8,0,0,0"/>
+                                            <TextBlock Text="{Binding Words[DailyUsage]}" Style="{StaticResource CardTitle}"/>
+                                        </DockPanel>
+                                        <ListBox x:Name="HistoryChart" ItemsSource="{Binding History.Days}" SelectedValuePath="Day"
+                                                 SelectedValue="{Binding History.LatestDay, Mode=OneWay}" Height="67" Padding="0"
+                                                 Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                 ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="{Binding Words[DailyUsage]}">
+                                            <ListBox.ItemsPanel>
+                                                <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                                            </ListBox.ItemsPanel>
+                                            <ListBox.ItemContainerStyle>
+                                                <Style TargetType="ListBoxItem">
+                                                    <Setter Property="Padding" Value="1,2"/>
+                                                    <Setter Property="Cursor" Value="Hand"/>
+                                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                                    <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+                                                    <Setter Property="ToolTip" Value="{Binding Label}"/>
+                                                    <Setter Property="AutomationProperties.Name" Value="{Binding Label}"/>
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="ListBoxItem">
+                                                                <Border x:Name="DayFrame" Background="Transparent" Padding="{TemplateBinding Padding}"
+                                                                        BorderBrush="Transparent" BorderThickness="1" CornerRadius="3">
+                                                                    <ContentPresenter/>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="DayFrame" Property="BorderBrush"
+                                                                                Value="{Binding DataContext.BarGripInk, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
+                                                                    </Trigger>
+                                                                    <Trigger Property="IsSelected" Value="True">
+                                                                        <Setter TargetName="DayFrame" Property="BorderBrush"
+                                                                                Value="{Binding DataContext.BarSpeedInk, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </ListBox.ItemContainerStyle>
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid>
+                                                        <Border Height="1" VerticalAlignment="Bottom" Background="{StaticResource BarRingTrack}"/>
+                                                        <Border Height="{Binding Height}" VerticalAlignment="Bottom" CornerRadius="2" Margin="1,0"
+                                                                Background="{Binding DataContext.BarSpeedInk, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </StackPanel>
+                                    <Grid Margin="0,0,0,3">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="112"/><ColumnDefinition Width="114"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Words[HistoryModel]}" Style="{StaticResource CardTitle}"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Words[TotalTokens]}" TextAlignment="Right" Style="{StaticResource CardLabel}"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Words[CacheHitRate]}" TextAlignment="Right" Style="{StaticResource CardLabel}"/>
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding History.Models}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderThickness="0,1,0,0" Padding="0,4"
+                                                        BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=TabControl}}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="112"/><ColumnDefinition Width="114"/></Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding Tokens}" TextAlignment="Right" Style="{StaticResource Number}" VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="2" Text="{Binding CacheHit}" TextAlignment="Right" Style="{StaticResource Number}" VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{Binding Words[HistoryScope]}" Style="{StaticResource CardNote}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem x:Name="TurnsTab" Header="{Binding Words[TurnDetails]}" Style="{StaticResource DetailTab}">
+                        <ScrollViewer x:Name="TurnsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Turns.Status}" Style="{StaticResource CardNote}"/>
+                                <ItemsControl ItemsSource="{Binding Turns.Rows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Expander Style="{StaticResource TurnDisclosure}" Margin="0,0,0,5"
+                                                      AutomationProperties.Name="{Binding Title}" IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
+                                                <Expander.Header>
+                                                    <StackPanel>
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Total}" Style="{StaticResource Number}" Margin="8,0,0,0"/>
+                                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                        </DockPanel>
+                                                        <TextBlock Text="{Binding Summary}" Style="{StaticResource TurnCaption}" TextWrapping="Wrap"/>
+                                                    </StackPanel>
+                                                </Expander.Header>
+                                                <StackPanel>
+                                                    <DockPanel Margin="0,0,0,6">
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Effort}" Margin="8,0,0,0" Style="{StaticResource TurnCaption}"/>
+                                                        <TextBlock Text="{Binding Model}" Style="{StaticResource Number}" TextWrapping="Wrap"/>
+                                                    </DockPanel>
+                                                    <UniformGrid Columns="3" Margin="0,0,0,7"
+                                                                 Visibility="{Binding HasUsage, Converter={StaticResource BooleanVisibility}}">
+                                                        <StackPanel Margin="0,0,4,6">
+                                                            <TextBlock Text="{Binding DataContext.Words[Input], RelativeSource={RelativeSource AncestorType=TabControl}}"
+                                                                       Style="{StaticResource TurnCaption}"/>
+                                                            <TextBlock Text="{Binding Input}" Style="{StaticResource Number}"/>
+                                                        </StackPanel>
+                                                        <StackPanel Margin="0,0,4,6">
+                                                            <TextBlock Text="{Binding DataContext.Words[Output], RelativeSource={RelativeSource AncestorType=TabControl}}"
+                                                                       Style="{StaticResource TurnCaption}"/>
+                                                            <TextBlock Text="{Binding Output}" Style="{StaticResource Number}"/>
+                                                        </StackPanel>
+                                                        <StackPanel Margin="0,0,0,6">
+                                                            <TextBlock Text="{Binding DataContext.Words[CacheHitRate], RelativeSource={RelativeSource AncestorType=TabControl}}"
+                                                                       Style="{StaticResource TurnCaption}"/>
+                                                            <TextBlock Text="{Binding CacheHit}" Style="{StaticResource Number}"/>
+                                                        </StackPanel>
+                                                        <StackPanel Margin="0,0,4,0">
+                                                            <TextBlock Text="{Binding DataContext.Words[CachedInput], RelativeSource={RelativeSource AncestorType=TabControl}}"
+                                                                       Style="{StaticResource TurnCaption}"/>
+                                                            <TextBlock Text="{Binding Cached}" Style="{StaticResource Number}"/>
+                                                        </StackPanel>
+                                                        <StackPanel Margin="0,0,4,0">
+                                                            <TextBlock Text="{Binding DataContext.Words[Reasoning], RelativeSource={RelativeSource AncestorType=TabControl}}"
+                                                                       Style="{StaticResource TurnCaption}"/>
+                                                            <TextBlock Text="{Binding Reasoning}" Style="{StaticResource Number}"/>
+                                                        </StackPanel>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding DataContext.Words[TurnSpeedEstimate], RelativeSource={RelativeSource AncestorType=TabControl}}"
+                                                                       Style="{StaticResource TurnCaption}"/>
+                                                            <TextBlock Text="{Binding OutputRate}" Style="{StaticResource Number}"/>
+                                                        </StackPanel>
+                                                    </UniformGrid>
+                                                    <StackPanel Margin="0,1,0,8"
+                                                                Visibility="{Binding HasQuotaChanges, Converter={StaticResource BooleanVisibility}}">
+                                                        <TextBlock Text="{Binding DataContext.Words[TurnQuotaObserved], RelativeSource={RelativeSource AncestorType=TabControl}}"
+                                                                   Style="{StaticResource TurnCaption}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                                        <ItemsControl ItemsSource="{Binding QuotaChanges}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Border Padding="7,4" Margin="0,0,4,0" CornerRadius="5" BorderThickness="1"
+                                                                            Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TabControl}}"
+                                                                            Background="Transparent" Focusable="True"
+                                                                            AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding ReadingDetails}"
+                                                                            ToolTipService.ShowsToolTipOnKeyboardFocus="True"
+                                                                            ToolTipService.InitialShowDelay="280" ToolTipService.ShowDuration="20000">
+                                                                        <Border.Style>
+                                                                            <Style TargetType="Border">
+                                                                                <Setter Property="BorderBrush" Value="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=TabControl}}"/>
+                                                                                <Style.Triggers>
+                                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                                        <Setter Property="BorderBrush" Value="{Binding Tag.BarSpeedInk, RelativeSource={RelativeSource Self}}"/>
+                                                                                    </Trigger>
+                                                                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                                                                        <Setter Property="BorderBrush" Value="{Binding Tag.BarSpeedInk, RelativeSource={RelativeSource Self}}"/>
+                                                                                    </Trigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </Border.Style>
+                                                                        <Border.ToolTip>
+                                                                            <ToolTip Style="{StaticResource MetricTip}"
+                                                                                     DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}"
+                                                                                     Tag="{Binding PlacementTarget.DataContext.Label, RelativeSource={RelativeSource Self}}">
+                                                                                <StackPanel>
+                                                                                    <TextBlock Text="{Binding PlacementTarget.DataContext.BeforeReading, RelativeSource={RelativeSource AncestorType=ToolTip}}"
+                                                                                               Style="{StaticResource CardLabel}" TextWrapping="Wrap"/>
+                                                                                    <Border Height="1" Margin="0,7"
+                                                                                            Background="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ToolTip}}"/>
+                                                                                    <TextBlock Text="{Binding PlacementTarget.DataContext.AfterReading, RelativeSource={RelativeSource AncestorType=ToolTip}}"
+                                                                                               Style="{StaticResource CardLabel}" TextWrapping="Wrap"/>
+                                                                                </StackPanel>
+                                                                            </ToolTip>
+                                                                        </Border.ToolTip>
+                                                                        <StackPanel>
+                                                                            <TextBlock Text="{Binding Label}" Style="{StaticResource TurnCaption}"/>
+                                                                            <DockPanel Margin="0,2,0,0">
+                                                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Delta}" Style="{StaticResource TurnCaption}"
+                                                                                           FontWeight="SemiBold" Margin="6,0,0,0"/>
+                                                                                <TextBlock Text="{Binding Range}" Style="{StaticResource Number}" FontSize="12"
+                                                                                           TextWrapping="Wrap"/>
+                                                                            </DockPanel>
+                                                                        </StackPanel>
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding NoRequests}" TextWrapping="Wrap">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource TurnCaption}">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding HasRequests}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <Expander Header="{Binding RequestTitle}" AutomationProperties.Name="{Binding RequestTitle}"
+                                                              Style="{StaticResource TurnDisclosure}" IsExpanded="{Binding RequestsExpanded, Mode=TwoWay}"
+                                                              Visibility="{Binding HasRequests, Converter={StaticResource BooleanVisibility}}">
+                                                        <ItemsControl ItemsSource="{Binding Requests}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Border Padding="0,4" BorderThickness="0,1,0,0"
+                                                                            BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=TabControl}}">
+                                                                        <StackPanel>
+                                                                            <DockPanel>
+                                                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Speed}" Style="{StaticResource TurnCaption}"
+                                                                                           Visibility="{Binding HasSpeed, Converter={StaticResource BooleanVisibility}}" Margin="5,0,0,0"/>
+                                                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                                            </DockPanel>
+                                                                            <TextBlock Text="{Binding Model}" Style="{StaticResource TurnCaption}" TextWrapping="Wrap"/>
+                                                                            <TextBlock Text="{Binding Counts}" Style="{StaticResource TurnCaption}" TextWrapping="Wrap"/>
+                                                                        </StackPanel>
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </Expander>
+                                                </StackPanel>
+                                            </Expander>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button x:Name="LoadEarlierTurns" Content="{Binding Words[TurnLoadMore]}" Style="{StaticResource RefreshAction}"
+                                        Visibility="{Binding Turns.HasMore, Converter={StaticResource BooleanVisibility}}" HorizontalAlignment="Left" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+                <Button x:Name="Refresh" Content="{Binding Words[Refresh]}" Style="{StaticResource RefreshAction}"
+                        AutomationProperties.Name="{Binding Words[RefreshData]}" HorizontalAlignment="Right"
+                        VerticalAlignment="Top" Margin="0,1,0,0"/>
+            </Grid>
         </ContentControl>
     </Grid>
 </Window>

@@ -3,13 +3,16 @@ using Json = System.Collections.Generic.Dictionary<string, object>;
 
 internal sealed class OutputSpeedSample
 {
-    public double Rate { get; private set; }
+    public double Rate { get { return Tokens / Elapsed.TotalSeconds; } }
+    public long Tokens { get; private set; }
+    public TimeSpan Elapsed { get; private set; }
     public DateTimeOffset RecordedAt { get; private set; }
     public bool TextOnly { get; private set; }
 
-    public OutputSpeedSample(double rate, DateTimeOffset recordedAt, bool textOnly)
+    public OutputSpeedSample(long tokens, TimeSpan elapsed, DateTimeOffset recordedAt, bool textOnly)
     {
-        Rate = rate;
+        Tokens = tokens;
+        Elapsed = elapsed;
         RecordedAt = recordedAt;
         TextOnly = textOnly;
     }
@@ -128,7 +131,7 @@ internal sealed class OutputSpeed
 
         LastSampleTooShort = elapsed.Value.TotalMilliseconds < MinimumSampleMilliseconds;
         if (!LastSampleTooShort)
-            sample = new OutputSpeedSample(output.Value / elapsed.Value.TotalSeconds, at, textOnly);
+            sample = new OutputSpeedSample(output.Value, elapsed.Value, at, textOnly);
     }
 
     private static DateTimeOffset? Milliseconds(long? value)
